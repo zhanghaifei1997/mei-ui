@@ -96,6 +96,7 @@ createApp(App).mount('#app');
 # 在 MeiUI 仓库里
 #   1. 改 package.json 的 version，在 CHANGELOG.md 里记一笔
 #   2. 一条命令：构建 → 库外验证 → 打包 → 复制进使用方的 vendor/（清掉旧版本）
+#      它会把 verify/package.json 里的包名同步成新版本，这个文件要随版本一起提交
 pnpm pack:consumer -- <使用方目录> --write
 #   3. 在使用方里 pnpm install，把 package.json 和 lockfile 放在同一个提交里
 ```
@@ -448,11 +449,13 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
 
 运营后台（仓库内简称 prototype，应用在 `apps/<app>`）是第一个使用方，首个场景是全局 AI 助手。接入时的要点，也是给别的宿主的参考：
 
-1. **依赖**：`apps/<app>/package.json` 写 `"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库；`pnpm install` 后把 `package.json` 和 lockfile 放在同一个提交里。MeiUI 的 `reka-ui`、`tailwind-merge` 区间覆盖后台当前锁定的版本，不会装出第二份。
-2. **单一注入点**：新建 `apps/<app>/src/adapter/mei-ui.ts`，作为唯一 `import '@mei/ui/styles.css'` 的地方，并导出预设好的根组件；业务代码一律从适配层取，不直接散写配置：
+1. **依赖**：`apps/<app>/package.json` 写 `"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库；`pnpm install` 后把 `package.json` 和 lockfile 放在同一个提交里。MeiUI 的 `reka-ui`、`tailwind-merge`、`@internationalized/date`、`@internationalized/number` 区间覆盖后台当前锁定的版本，不会装出第二份。
+2. **单一注入点**：新建一个只做封装的模块，作为唯一 `import '@mei/ui/styles.css'` 的地方，并导出预设好的根组件；其他代码一律从封装层取，不直接 import 样式表，也不散写配置。封装放在哪一层由使用范围决定——新建的都是新文件，后台现有的入口、全局样式和构建配置都不用动：
+   - 只有 AI 助手用：放在助手模块内（`apps/<app>/src/ai-assistant/` 下）。
+   - 预期别的页面也会用：放共享目录，例如 `apps/<app>/src/components/mei-ui/`。
 
    ```ts
-   // apps/<app>/src/adapter/mei-ui.ts
+   // apps/<app>/src/components/mei-ui/mei-root.ts（放在哪一层见上）
    import { defineComponent, h, type PropType } from 'vue';
    import '@mei/ui/styles.css';
    import { MeiUIRoot, type UI_ROOT_Props } from '@mei/ui';
@@ -470,7 +473,7 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
    });
    ```
 
-   主题切换由后台驱动：`<HostMeiUIRoot :theme="isDark ? 'dark' : 'light'">`（助手浮窗内固定 `theme="light"`），需要开关时用受控的 `<MeiThemeToggle v-model="…">`。后台 `:root` 上已有的 `--mei-shadow-xs` / `--mei-shadow-sm` 与 MeiUI 的令牌同名，建议改名，避免两套同义不同值的变量并存。
+   主题切换由后台驱动：`<HostMeiUIRoot :theme="isDark ? 'dark' : 'light'">`（助手浮窗内固定 `theme="light"`），需要开关时用受控的 `<MeiThemeToggle v-model="…">`。后台 `:root` 上已有的 `--mei-shadow-xs` / `--mei-shadow-sm` 与 MeiUI 的令牌同名，但后台不需要改名：MeiUI 在每个岛根上（包括传送出去的浮层根）重新声明这两个变量，岛内取 MeiUI 的值，岛外取后台的值。
 3. **AI 助手浮窗内**：窗体是 `position: fixed`、层级 1400–1448、`overflow: hidden`、容器查询容器，纯浅色。
    - `<MeiUIRoot theme="light">`：宿主切暗色后，助手里的 MeiUI 组件仍是浅色。
    - `--mei-z-index-base: 2000`（大于 1448）：从浮窗里打开的下拉、tooltip、对话框都在浮窗之上，可点击、键盘可达。
@@ -482,12 +485,18 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
 7. **测试环境**（happy-dom）：用到 MeiUI 组件的测试按需补 `ResizeObserver`、`matchMedia` 桩；断言结构与类名，不断言样式。
 8. **第三方声明**：MeiUI 的 `LICENSE` 含完整声明（BoardUI MIT、vercel-labs/ui Apache-2.0、Remix Icon），后台的发行物里要能找到这份声明。
 9. **升级**：见上文"升级"。
+10. **修改组件**：组件本身的缺陷和通用能力在 MeiUI 里改，升版本后按"升级"重新引入，不要在使用方的 `node_modules` 里改，也不要把组件源码拷进使用方（样式是预先编译的，只含 MeiUI 自己用到的类名，拷出去的组件增删类名就没有样式了）。使用方的预设、插槽内容、主题和业务接法写在封装层，不动包。调试时也不要用 `pnpm link` 或 `link:` 把 MeiUI 目录直接链进使用方：pnpm 不管理被链接包自己的依赖，MeiUI 自己的 `node_modules` 里有一份不同版本的 vue。
+11. **在其他页面使用**：MeiUI 只以"岛"的形式出现——用 `<MeiUIRoot>` 包住的那一块才是 MeiUI 的地盘，岛外照旧用后台自己的组件和 token。一个页面只需要两件事：从封装层引一次根组件，把要用 MeiUI 的那一块包起来。样式只在封装层引一次，页面不用再引。
+    - 不传 `theme` 时岛跟随页面的明暗；强调色等由封装层的 `theme-vars` 决定。
+    - `theme-vars` 的值可以引用后台的变量，例如 `'--mei-color-accent-500': 'hsl(var(--primary-500))'`，后台换主色时自动跟随。
+    - 字号阶梯（`--mei-text-*`）和圆角（`--mei-radius-*`）都是 CSS 变量，可以在 `theme-vars` 里覆盖。控件高度不是变量：`small` 档是 32px、8px 圆角，`medium` 档是 36px、10px 圆角。
+    - 普通的表单、表格、按钮仍建议用后台自己的组件，MeiUI 用在它有的特殊组件上（对话、智能体进度、图表卡、生图等）。
 
 ## 已知限制
 
 - **隔离靠类名前缀**。宿主如果用 id 或高优先级选择器直接选中岛内元素，仍然能盖掉 MeiUI；反过来，宿主自己的元素只要不带 `mei-ui` 类就不会被库触碰。
 - **只做中文**。没有翻译层，也没有英文文案；界面上保留了品牌名、模型 id 和 `API`、`Token` 这类通用缩写。
-- **字号是 rem**（与上游一致），会随 `<html>` 的 `font-size` 缩放；间距、圆角多为 px。控件高度是 36px / 32px / 24px，和运营后台设计规范的 32px 不完全一致：助手模块豁免，业务页面直接用要留意。
+- **字号是 rem**（与上游一致），会随 `<html>` 的 `font-size` 缩放；间距、圆角多为 px。控件高度是 36px / 32px / 24px（`medium` / `small` / `xs`），和运营后台设计规范的 32px 不完全一致。字号阶梯和圆角是 CSS 变量，可以在 `theme-vars` 里覆盖；控件高度要靠选档。
 - **不随包发布字体**。库只声明回退链（Inter → system-ui…），想和宿主一致用 `font="inherit"`。
 - **强制主题不能反向嵌套**：`data-mei-theme="light"` 的岛里再嵌一个 `theme="dark"` 的岛，里层岛的 `dark:` 变体不生效（暗色令牌本身生效）。同一个方向嵌套没问题。
 - **Pro 没有移植，只有原创实现**。MeiUI 没有 BoardUI Pro 的许可：Pro 的源码不在包里，也不曾用作实现依据。

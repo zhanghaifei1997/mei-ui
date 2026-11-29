@@ -9,7 +9,7 @@
 //   --skip-browser 只做到体积预算为止，不起预览、不开浏览器。
 //   只访问本机预览服务（http://127.0.0.1:4180/）。
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveBrowserTooling } from './browser-tooling.mjs';
@@ -61,6 +61,18 @@ for (const file of readdirSync(VENDOR)) rmSync(join(VENDOR, file));
 run('pnpm', ['pack', '--pack-destination', VENDOR], ROOT);
 
 // 3. 装进独立的工程（首次需要先 install 它自己的构建工具）
+// verify/package.json 里写着上一次验证时的包名。版本号一变，旧包已经不在 vendor/ 里（上面刚清空），
+// pnpm add 会先把整个工程重新解析一遍、因找不到旧包而失败——所以先把说明符换成这次的包。
+// 就地改写那一行，保留文件原有的缩进和键序；验证跑完后这个文件应当随版本一起提交。
+const manifestPath = join(VERIFY, 'package.json');
+const manifest = readFileSync(manifestPath, 'utf8');
+const linePattern = new RegExp(`("${pkg.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s*:\\s*)"[^"]*"`);
+if (!linePattern.test(manifest)) {
+  console.error(`\n库外验证失败：${manifestPath} 里没有 ${pkg.name} 这一项依赖。`);
+  process.exit(1);
+}
+const synced = manifest.replace(linePattern, `$1${JSON.stringify(`file:vendor/${tarball}`)}`);
+if (synced !== manifest) writeFileSync(manifestPath, synced);
 if (!existsSync(join(VERIFY, 'node_modules'))) run('pnpm', ['install'], VERIFY);
 run('pnpm', ['add', `./vendor/${tarball}`], VERIFY);
 

@@ -2,12 +2,28 @@
 
 本文件记录 `@mei/ui` 每个版本对使用方可见的变化。格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵从语义化版本。
 
-## [0.1.0] - 未发布
+## [0.1.1] - 2026-11-29
+
+### 变更
+
+- `@internationalized/date` 的依赖区间放宽到 `^3.12.3`，`@internationalized/number` 放宽到 `^3.6.7`。运营后台经 reka-ui 已经装着这两个版本，此前的区间比它们高一个补丁号，接入时会多装一份；放宽后复用已有版本。这是 0.1.0 在运营后台的隔离副本里做接入验证时发现的，`docs/FIX-TASKS.md` 的 B1 当时漏了这两个包。
+
+### 文档
+
+- README「接入运营后台」更新：封装放在哪一层、与宿主同名的 `--mei-shadow-*` 变量不需要宿主改名、在其他页面使用 MeiUI 的做法、修改组件后如何重新引入。
+- `docs/FIX-TASKS.md` 增补第 7 节「复核与接入验证记录」：复核方式、在运营后台隔离副本里的接入验证结果、构建产物层面的观察、这次新发现并修掉的两个问题。
+
+### 修复
+
+- 库外验证（`pnpm verify:consumer`、`pnpm pack:consumer`）在版本号变化后的第一次运行会失败：`verify/package.json` 里写死了上一次验证时的包名，版本号一变，暂存目录里只剩新包，`pnpm add` 因找不到旧包报 ENOENT。验证脚本现在在安装前把那一行同步成当前的包；`verify/package.json` 随版本一起提交。
+
+## [0.1.0] - 2026-11-29
 
 首个版本。MeiUI 从"BoardUI 免费层的 Vue 3 移植"升级为**中文专用**的组件库，并以 tgz 入库的方式接入运营后台（全局 AI 助手是首个使用方）。
 
 ### 变更
 
+- `LICENSE` 的版权人由占位的"MeiUI contributors"改为具体署名。
 - **界面文案全部是中文**。组件、区块、图表卡和整屏模板里的可见文字、读屏文案、占位符、样例数据都换成了中文；`MeiUIRoot` 默认 `locale="zh-CN"`、`currency="CNY"`。
 - **移除翻译层**：`MeiTemplateCopyProvider`、`useTemplateCopy`、`t()` 不再存在，文案直接写在组件里。
 - **聊天模板不再依赖 AI SDK**：`ai` 与 `@ai-sdk/vue` 从依赖里移除。`MeiAgentChat` 通过库自有的流式契约（`AgentChatBackend`）接入任意后端，内置三个后端：`createUiMessageStreamBackend`（保持与上游 starter 的接口约定）、`createOpenAiBackend`（OpenAI 风格的 `/chat/completions`）、`createDemoBackend`（演示）。
