@@ -1,5 +1,7 @@
 # MeiUI
 
+源码与问题反馈：<https://github.com/zhanghaifei1997/mei-ui>。
+
 **中文专用**的 Vue 3 组件库，面向仪表盘与智能体界面，附带一个演示站（108 页，带代码视图与设备宽度切换）、一批整屏模板和一套流式聊天模板。界面文案只有中文，没有英文，也没有翻译层。
 
 内容分两类：
@@ -32,6 +34,7 @@
 - **Foundations 两页是活的**："颜色"页的令牌表在构建演示站时从 `src/styles/theme.css` 解析出来（浅色 / 深色各一列），口音预览可以换 8 种预设或自定义色，并复制 11 个变量的覆盖 CSS；"字体排版"页列出 13 个系列 × 4 种字重。
 - **Starter Components 页**就是移植来的组件目录：101 个条目，按层分组，"全部 / 移植 / 原创"筛选。
 - 左侧可以切深色与 RTL；每页右上角有"对照原站"。
+- **示例图片不在仓库里**：注册页轮播图、头像、插件图标和套餐插画来自上游 BoardUI 仓库的 `public/`，只用于本地学习与对照，不入库、不随包分发（见 `.gitignore`）。克隆后想看完整的演示效果，从上游仓库把同名文件复制到 `dev/public/` 下即可；缺图不影响组件功能。
 
 ### 怎么用
 
@@ -516,4 +519,6 @@ MeiUI 自身的代码以 **MIT** 发布，对标 Pro 的原创件也在其中；
 - Token Input 改编自 [vercel-labs/ui](https://github.com/vercel-labs/ui)（Apache-2.0，文件头部的署名须保留）；
 - 图标来自 [Remix Icon](https://remixicon.com)（Remix Icon License v1.0）：**不是 MIT**，只能作为产品的一部分使用，不能单独打包成图标库再分发、出售，也不能用作 logo 或品牌标识。
 
-BoardUI、BoardUI 的品牌图和示例图片只用于本地学习与对照，不在发布的包里。
+BoardUI、BoardUI 的品牌图和示例图片只用于本地学习与对照，不在发布的包里，也不在本仓库里（演示站需要时从上游复制，见「演示站」）。
+
+演示站用的 Inter 与 JetBrains Mono 两款字体按 SIL Open Font License 1.1 分发，许可全文在 `dev/public/fonts/`。

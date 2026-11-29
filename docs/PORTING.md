@@ -348,7 +348,7 @@ table.getPageCount(); table.setPageIndex(0);
 | `mei-agent-chat.vue` 的"标记未读" | 只翻动**已存盘**的那份副本；而当前打开的会话由 live thread 派生、不带 `unread`，离开时又用 live thread 覆盖存盘副本——对当前会话点"Mark as unread"没有任何效果 | `unread` 挂在 live thread 上（`activeUnread`），随 `keepLiveThread` 一起存盘；重新打开该会话即已读 | 上游自己的原则："a control that looks live and does nothing is worse than no control" |
 | `mei-agent-chat.vue` 的配置步骤文案 | 第 1 步写死"Open your project on Vercel…" | 改成"打开部署环境的环境变量设置" | MeiUI 不绑定部署平台 |
 | `mei-agent-chat.vue` 的 props | 只有 `className`、`contained` | 增加 `endpoint`、`headers` / `credentials` / `fetch`、`backend`、`mode`（`auto` / `demo`）、`navItems`、`user`、`suggestions`、`show-*`、`persist`、`probe`，并发出 `logout` / `error` / `upgrade` / `invite` / `settings` | 上游的端点、页面路径、账号都写死在 starter 里；外壳要能按宿主的需要裁剪 |
-| 流式后端 | 绑定 AI SDK（`useChat` + `DefaultChatTransport`） | 库自有的 `AgentChatBackend` 契约，三个内置后端，AI SDK 不在依赖里 | 使用方（使用方的 SSE）不是 AI SDK 的 UI message stream 协议；不让每个使用方都带一份模型 SDK |
+| 流式后端 | 绑定 AI SDK（`useChat` + `DefaultChatTransport`） | 库自有的 `AgentChatBackend` 契约，三个内置后端，AI SDK 不在依赖里 | 使用方自己的 SSE 不是 AI SDK 的 UI message stream 协议；不让每个使用方都带一份模型 SDK |
 | 消息模型 | 只有文本 | 分片模型：正文、思考过程、工具调用、文件；正文经插槽渲染 Markdown | 使用方的消息本来就有思考过程、工具卡和 Markdown，换成 MeiUI 后不能丢 |
 | 外壳的断点 | 视口断点（`lg` / `xl`） | 容器查询（`@5xl` / `@7xl`） | 模板会被放进宿主的窗口里，视口断点在小窗口里不成立 |
 | 账号菜单的 Upgrade / Invite / Settings | 点了只是关菜单 | 只在宿主监听对应事件时渲染 | 上游自己的原则："a control that looks live and does nothing is worse than no control" |
@@ -537,7 +537,7 @@ BoardUI Pro 是商业许可，本项目**没有**许可，所以 Pro 的组件�
   | `MeiCatalogTierFilter`、`MeiStarterCatalog` | `components-catalog.tsx` | 上游在卡片里渲染实时预览、框进站点的 embed 路由、加载 Pro 的预览图，这些都依赖文档站的模块，MeiUI 只移植卡片和筛选；`href-for` 决定卡片链到哪。 |
   | `starter-catalog.ts` | `docs/components-index.ts` | 数据原样，加上 MeiUI 多出来的四项（Agent Avatar、Composer、Orders Chart、HR Management），都标了 `// mei`。`tier` 仍是 BoardUI 的 `free` / `pro`：`free` = 从免费层移植，`pro` = MeiUI 的原创实现。 |
   | `starter-nav.ts` | `starter-notifications.ts`、`STARTER_SITE_PREFIX` | 导航 `starterNav` 已经随 `MeiAgentChat` 导出，不重复一份。 |
-  | `MeiStarterDashboardPage`、`MeiStarterComponentsPage`、`MeiStarterLoginPage`、`MeiStarterSignupPage` | `app/dashboard|components|login|signup/page.tsx` | 注册页的七张图是上游 `public/carousel/` 里的，路径原样；图不随包发布。 |
+  | `MeiStarterDashboardPage`、`MeiStarterComponentsPage`、`MeiStarterLoginPage`、`MeiStarterSignupPage` | `app/dashboard|components|login|signup/page.tsx` | 注册页的七张图是上游 `public/carousel/` 里的，路径原样；图不随包发布，也不入库（见 `.gitignore`）。 |
 
 - **Medical 零件**（`src/templates/medical/`）：`MeiPatientInfoCard`、`MeiImportantAlertsCard`、`MeiWeekRangePill`、`medical-data.ts`，类名照抄。上游三块都是固定内容；MeiUI 让病人卡的 `name` / `details` 和提醒流的 `title` / `kinds` 可以换，其余不变。`hash` 和 `MONTHS` 与 charts 的同名导出冲突，留在文件里不导出，`YEAR` 以 `MEDICAL_YEAR` 导出。医疗整屏（原创）改用这两块卡：默认病人换成上游的那位，原来的 `alerts` prop 与 `alert` 事件去掉；自写的 `MeiTemplateAlerts` 保留，作为通用的数据驱动列表。
 - **`WeekRangePill` 的交互判定**：上游看有没有传 `onPrev` / `onNext`；Vue 里监听器如果写进 `defineEmits` 就不会出现在 `attrs` 里，所以这两个不声明成 emits，直接从 `attrs.onPrev` / `attrs.onNext` 读。

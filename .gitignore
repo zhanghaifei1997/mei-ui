@@ -15,3 +15,10 @@ shots/
 .v2c/
 .video_agent/
 verify/src/empty.css
+# 演示站用的上游示例图片与品牌图（注册页轮播图、头像、插件图标、套餐插画）：来自 BoardUI 仓库的 public/，
+# 只用于本地学习与对照，不入库也不随包分发。需要时从上游仓库复制到 dev/public/ 下的同名路径，见 README「演示站」。
+dev/public/ai-chat/*.svg
+dev/public/avatars/
+dev/public/brand/
+dev/public/carousel/
+dev/public/templates/settings-plan-art.jpg

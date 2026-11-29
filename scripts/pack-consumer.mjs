@@ -6,7 +6,7 @@
 // 这个包提交在消费方的仓库里，所以干净克隆 + pnpm install --frozen-lockfile 不依赖任何本机路径。
 //
 // 用法：pnpm pack:consumer -- <消费方目录> [--write] [--skip-verify] [--skip-browser]
-//   <消费方目录>：含 package.json 的目录（例如 <prototype>/apps/<app>）。
+//   <消费方目录>：含 package.json 的目录（例如 <使用方>/apps/<app>）。
 //   --write        同时改写消费方 package.json 里 "@mei/ui" 的说明符（没有这一项时新增）。
 //   --skip-verify  跳过库外验证（只构建、打包、复制）。赶时间用，交付前应当完整跑一次。
 //   --skip-browser 库外验证不做浏览器实测。
