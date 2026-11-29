@@ -620,6 +620,21 @@ if (inScope('host-window')) {
   await page.keyboard.press('Escape');
   await waitFor(async () => !(await isVisible(windowDialog)), { timeout: 4000 });
   check('再按 Esc 关掉对话框', !(await isVisible(windowDialog)));
+
+  // 非模态抽屉：placement=end 的面板贴在浮窗右侧——遮罩层得是 flex 容器，否则面板落在左边
+  await page.getByRole('button', { name: '浮窗里的抽屉', exact: true }).click();
+  await page.waitForTimeout(900);
+  const windowDrawer = page.getByRole('dialog', { name: '浮窗里的抽屉', exact: true });
+  const drawerInfo = await info(windowDrawer, (el) => {
+    const r = el.getBoundingClientRect();
+    const win = document.querySelector('#host-window').getBoundingClientRect();
+    return { inside: Boolean(el.closest('#host-window')), width: Math.round(r.width), gapRight: Math.round(win.right - r.right), gapLeft: Math.round(r.left - win.left) };
+  });
+  check('浮窗里的抽屉：placement=end 贴在浮窗右侧（遮罩是 flex 容器）', drawerInfo?.inside && (drawerInfo?.width ?? 0) > 100 && Math.abs(drawerInfo?.gapRight ?? 999) < 48 && (drawerInfo?.gapLeft ?? 0) > 100, JSON.stringify(drawerInfo));
+  await shot('consumer-host-window-drawer');
+  await page.keyboard.press('Escape');
+  await waitFor(async () => !(await isVisible(windowDrawer)), { timeout: 4000 });
+  check('Esc 关掉抽屉', !(await isVisible(windowDrawer)));
   await page.locator('#toggle-window').click();
 }
 

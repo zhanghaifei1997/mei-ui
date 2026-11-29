@@ -100,8 +100,10 @@ const { open, setRootOpen } = useDialogOpen(props, onUpdate);
  */
 const close = () => (insideTrigger && triggerRoot ? triggerRoot.onOpenChange(false) : setRootOpen(false));
 
-// The overlay's viewport / container geometry comes from MeiDialogSurface
-const overlay = 'group/drawer z-(--z-index-overlay) p-2 sm:p-3';
+// The overlay's viewport / container geometry comes from MeiDialogSurface.
+// It is the flex container that puts the panel at its edge: without `flex`, the
+// placement's justify-* / items-* do nothing and every drawer lands on the left.
+const overlay = 'group/drawer z-(--z-index-overlay) flex p-2 sm:p-3';
 const backdrop =
   'absolute inset-0 bg-black/40 transition-opacity duration-300 ease-out group-data-[entering]/drawer:opacity-0 group-data-[exiting]/drawer:opacity-0';
 const modal = [
@@ -132,11 +134,11 @@ const PLACEMENT = {
     ].join(' '),
   },
   bottom: {
-    overlay: 'items-end',
+    overlay: 'flex-col items-end',
     modal: 'max-h-[85%] motion-safe:data-[entering]:translate-y-[calc(100%+24px)] motion-safe:data-[exiting]:translate-y-[calc(100%+24px)]',
   },
   top: {
-    overlay: 'items-start',
+    overlay: 'flex-col items-start',
     modal: 'max-h-[85%] motion-safe:data-[entering]:-translate-y-[calc(100%+24px)] motion-safe:data-[exiting]:-translate-y-[calc(100%+24px)]',
   },
 } as const;

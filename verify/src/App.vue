@@ -20,6 +20,9 @@ import {
   MeiDropdownItem,
   MeiDropdownPopover,
   MeiDropdownTrigger,
+  MeiDrawer,
+  MeiDrawerBody,
+  MeiDrawerHeader,
   MeiImportantAlertsCard,
   MeiInput,
   MeiLineChartCard,
@@ -123,6 +126,7 @@ const onNamedSubmit = (event: Event) => {
 
 /* ---------- 接入场景：主题、传送、层级、字体、受控开关 ---------- */
 const windowShown = ref(false);
+const windowDrawerOpen = ref(false);
 const managedTheme = ref<'light' | 'dark'>('light');
 const managedEvents = ref<string[]>([]);
 const paletteOpen = ref(false);
@@ -491,6 +495,14 @@ const TRIM_NAV: DashboardNavItem[] = [{ key: 'chat', label: 'AI 助手', icon: R
               </template>
             </MeiModal>
           </MeiModalTrigger>
+          <!-- D3：非模态抽屉，从浮窗的右边滑出来、只盖住浮窗 -->
+          <MeiButton id="window-drawer-open" variant="secondary" @click="windowDrawerOpen = true">浮窗里的抽屉</MeiButton>
+          <MeiDrawer id="window-drawer" v-model:open="windowDrawerOpen" placement="end" :modal="false" aria-label="浮窗里的抽屉">
+            <MeiDrawerHeader title="浮窗里的抽屉" description="从浮窗的右边滑出来，只盖住浮窗。" />
+            <MeiDrawerBody>
+              <p class="text-body-regular text-text-secondary">抽屉里的内容。</p>
+            </MeiDrawerBody>
+          </MeiDrawer>
         </div>
       </MeiUIRoot>
     </div>
