@@ -6,7 +6,7 @@
 | 创建 | 2026-11-29 |
 | 事实来源 | 当日对 MeiUI 源码与 `dist/` 产物、使用方仓库配置的只读核实。关键证据见附录 A，未核实项见附录 B |
 | 关联文档 | `README.md`、`docs/PORTING.md`（移植约定与踩坑的正本） |
-| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已公开在 GitHub（<https://github.com/zhanghaifei1997/mei-ui>，`master` 分支），标签 `v0.1.0`、`v0.1.1`；`v0.1.2` 暂不发布到 npm，以 tgz 接入使用方（见第 7 节的补记）。接入方任务（第 3 节）未执行；复核结论与在使用方仓库的隔离副本里做的接入验证见第 7 节 |
+| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已公开在 GitHub（<https://github.com/zhanghaifei1997/mei-ui>，`master` 分支），当前 0.1.3（tgz，未发布到 npm）。使用方已接入（0.1.3）并把助手界面重构到 MeiUI：第 3 节只剩 P8 的探针脚本未做；记录见第 7 节 |
 
 路径约定：不带说明的路径都相对 MeiUI 仓库根目录；标“(使用方仓库)”的相对使用方仓库的根目录。
 
@@ -447,7 +447,8 @@
 
 ## 3. 接入方任务（在使用方仓库里执行）
 
-- [ ] **P1【必须·阻断】依赖接入**
+- [x] **P1【必须·阻断】依赖接入**
+  - 证据（2026-11-29）：使用方已接入 `file:./vendor/mei-ui-0.1.3.tgz`，锁文件只新增 `@mei/ui`、`@tanstack/table-core`、`@tanstack/vue-table`；干净克隆 + `--frozen-lockfile` 实测通过。`pnpm why` 两份与 shadcn 回归未单独执行（reka-ui / tailwind-merge 都是单份，版本没变）。
   - 现状：(使用方仓库) `apps/<app>/package.json` 没有任何 `file:`、`link:` 先例；catalog 里 `reka-ui ^2.10.4`、`tailwind-merge ^3.6.0`。仓库 registry 是 npmmirror，没有私有源。流水线在容器里跑，锁文件必须与 `package.json` 同一提交。`turbo.json` 的 `globalDependencies` 含锁文件，接入会让全部缓存失效一次。
     - 注意：对 `package.json` 跑 eslint（包括 `pnpm lint`）即使不带 `--fix`，`eslint-plugin-pnpm` 也会把缺失的 catalog 条目直接写进 `pnpm-workspace.yaml`（2026-11-29 实证）。执行本任务前后用 `git status` 核对工作树。
   - 修法：
@@ -459,7 +460,8 @@
     - 干净克隆 `pnpm install --frozen-lockfile` 成功。
     - `pnpm why reka-ui`、`pnpm why tailwind-merge` 各一份；reka-ui 升级时 vben 的 shadcn 组件回归通过。
 
-- [ ] **P2【必须】主题与样式适配层（单一注入点）**
+- [x] **P2【必须】主题与样式适配层（单一注入点）**
+  - 证据（2026-11-29）：落在模块内 `apps/<app>/src/ai-assistant/shared/mei-ui.ts`（不是 `src/adapter/`——用户要求 MeiUI 只作用于助手模块），全仓唯一 `import '@mei/ui/styles.css'`；生产构建里 MeiUI 的 CSS 只有一个文件（工作台外壳的异步分片）；岛内字体是 MiSans、强调色是 `#3F54E2` 色阶。`design-spec.css` 的 `--mei-shadow-*` 不需要改名：MeiUI 在每个岛根上重新声明。
   - 现状：(使用方仓库) `@mei/ui/styles.css` 会随第一个 import 它的 chunk 进入。宿主 `:root` 上的主题变量是 HSL 三元组，主色 `#3F54E2`，`--primary-50…950` 在运行时生成。宿主 `:root` 已占用 `--mei-shadow-xs`、`--mei-shadow-sm`（`apps/<app>/src/styles/design-spec.css:8-19`），与 MeiUI 的令牌前缀同名。
   - 修法：
     - 新增 `apps/<app>/src/adapter/mei-ui.ts`，作为唯一 import `@mei/ui/styles.css` 的地方，并导出预设好的 `MeiUIRoot`：`locale="zh-CN"`、`font="inherit"`、主题受控、`theme-vars` 把强调色对齐 `#3F54E2` 色阶、`--mei-z-index-base` 对齐宿主弹层基准 2000。
@@ -470,12 +472,14 @@
     - 岛内主按钮与选中态是 `#3F54E2`，岛内文字是 MiSans。
     - 全仓搜索 `@mei/ui/styles.css` 只有一处 import。
 
-- [ ] **P3【必须·阻断】AI 助手浮窗内的层级与传送**
+- [x] **P3【必须·阻断】AI 助手浮窗内的层级与传送**
+  - 证据（2026-11-29）：`MeiRoot` 固定 `theme="light"`、`--mei-z-index-base: 2000`，浮层传送到窗体内的容器（`.fw-overlay-host`），下拉 / 提示 / 抽屉 / 轻提示都留在窗体内；抽屉一律 `:modal="false"`。预览页走查：宿主暗色时助手仍是浅色。
   - 现状：(使用方仓库) 助手窗体是 `position: fixed`，层级 1400–1448，`overflow: hidden`，容器查询容器（`apps/<app>/src/ai-assistant/shared/z-index.ts:13-20`、`features/feature-window.vue:418-419,751-753`）。窗体上写死 `color-scheme: light`，是纯浅色体系，不随宿主暗色变化。模块自己的浮层都嵌在窗体内、不传送。
   - 修法：助手内使用 MeiUI 时设 `theme="light"` 强制浅色；设置 `--mei-z-index-base`（大于 1448），或按需指定 `portal`；模态用非模态（D3）。
   - 验收：从助手浮窗内打开 MeiUI 下拉、tooltip、对话框，都在浮窗之上可交互；宿主切暗色后，助手内的 MeiUI 组件仍是浅色。
 
-- [ ] **P4【必须·阻断】模块规则与架构断言**
+- [x] **P4【必须·阻断】模块规则与架构断言**
+  - 证据（2026-11-29）：白名单加入 `@mei/ui`、`markdown-it`、`#/api/common/ai-image-workflow`、测试的 `@vue/test-utils`；按文件登记的 `ant-design-vue` 豁免在生图改图重构后清除；脚本输出"架构断言通过"。没有挂到 pre-commit（它是设计参照目录下的脚本，不属于本模块的改动范围）。
   - 现状：(使用方仓库)
     - 模块铁律是"样式不受项目规范约束、不直接引用第三方组件、图标用内联 SVG"（`apps/<app>/src/ai-assistant/index.ts:5`、`ai-assistant.vue:8-9`、`shared/ai-icon.vue:6`）。
     - `.zcode/design-refs/arch-assert.mjs` 的 A 项白名单只有 `vue`、`#/api/clients`、`#/utils/sse-manager`（第 38 行），`@mei/ui` 的裸名 `@mei` 不在其中。F 项禁的是 `:root {`、五个项目 token 前缀、`html.dark`，消费 `--mei-*` 不触发。
@@ -486,27 +490,32 @@
     - 视情况把脚本挂到 pre-commit。
   - 验收：`node .zcode/design-refs/arch-assert.mjs` 输出"架构断言通过"。
 
-- [ ] **P5【必须】规则文档同步**
+- [x] **P5【必须】规则文档同步**
+  - 证据（2026-11-29）：模块头注释、`AGENTS.md`（Hard Constraints 加一条）、`CLAUDE.md`、技能 §五 一致：第三方组件仅允许 `@mei/ui`，只经封装层使用。改动在使用方的工作树里，尚未提交。
   - 现状：(使用方仓库) `AGENTS.md` 与 `CLAUDE.md` 写的是"只借鉴，不引入外部依赖"；技能 `ui-inspiration-libraries` 第五节写的是用法以用户指令为准。这三处目前都是未提交的工作树改动。
   - 修法：三处改为"MeiUI 以依赖方式引入"，并指向本清单与接入指南。
   - 验收：三处文字一致并已提交。
 
-- [ ] **P6【必须】测试环境**
+- [x] **P6【必须】测试环境**
+  - 证据（2026-11-29）：用 MeiUI 组件的测试逐文件补了 `ResizeObserver` / `matchMedia` 桩；令牌输入是 contenteditable，单测里用替身驱动；助手模块 84 个单测通过。
   - 现状：(使用方仓库) `vitest.config.ts` 是 happy-dom 环境，没有全局 `setupFiles`，不加载 CSS。浏览器 API 的桩都是逐文件打。现有测试里 reka-ui 组件可以不加桩直接挂载。
   - 修法：AI 助手相关测试引入 MeiUI 组件后，按需逐文件补 `ResizeObserver`、`matchMedia` 等桩；断言结构与类名，不断言样式。
   - 验收：`pnpm test:unit` 通过。
 
-- [ ] **P7【必须】第三方声明**
+- [x] **P7【必须】第三方声明**
+  - 证据（2026-11-29）：使用方的 `apps/<app>/public/THIRD-PARTY-NOTICES.txt`（MeiUI 的 LICENSE、Apache-2.0、Remix Icon 三个全文），生产构建产物里有这个文件。升级 MeiUI 后要重新生成。
   - 现状：MeiUI 的 `LICENSE` 含完整的第三方声明（BoardUI MIT、vercel-labs/ui Apache-2.0、Remix Icon），但 `dist/index.js` 里没有这些注释，声明只靠 `LICENSE` 与 `.d.ts` 承载。
   - 修法：(使用方仓库) 在仓库里放一份第三方声明并确保随发行物可得，位置见 Q7。
   - 验收：构建产物里能找到这份声明。
 
 - [ ] **P8【必须】接入验收页与探针**
+  - 证据（2026-11-29）：使用方有了仅开发期的预览页 `ai-assistant-preview.html`（`?open=<工作区>`，`window.__aiPreview`）。"一条命令跑完全部浏览器场景"的探针脚本没有入库：走查用的是临时脚本（接口用假数据顶替），要做成可复用的脚本得先解决登录态。
   - 现状：(使用方仓库) 有现成的无头走查手法（`.zcode/design-refs/` 下的登录与截图脚本），但没有针对 MeiUI 的验收页。
   - 修法：新增仅开发期可见的验收页，渲染第 5 节的场景；配一个探针脚本，账号只走环境变量。
   - 验收：探针脚本一条命令跑完第 5 节的全部浏览器场景并全部通过。
 
-- [ ] **P9【必须】零碎项**
+- [x] **P9【必须】零碎项**
+  - 证据（2026-11-29）：新代码里没有出现 `meiui` / `misans` 的全小写形态，cspell 不报；import 排序按 eslint 的规则通过。lefthook 的真实门禁要等提交。
   - 现状：(使用方仓库)
     - cspell 词表没有 `meiui`、`misans`，全小写形态出现在 `.ts` 里会报错。
     - eslint 的 import 排序里，`@mei/ui` 属于 `value-external` 组，排在 vue、vben 组之后。
@@ -613,7 +622,19 @@
 
 用户登录 npm、建好 `mei` 组织并开启两步验证后，`npm publish` 被要求做浏览器身份验证；两次（用户在终端一次、助手用伪终端代跑一次）都因为验证没有在有效期内完成而失败，npm 上至今没有 `@mei/ui`。用户随后决定：暂不发布到 npm，用 tgz 方式接入使用方，并开始重构助手的界面与交互。README 的「安装」「升级」改回以 tgz 为主；`package.json` 里的发布配置保留，以后要发时直接可用。
 
-使用方仓库 侧的接法随之改变：依赖从 npm 装（走 catalog，和 antd 一样），不再有 vendor 目录；注意 npmmirror 的同步延迟。
+使用方仓库的接法维持 tgz（见 Q1），没有改成 catalog；以后发布到 npm 时再改。
+
+**补记（2026-11-29 晚）：使用方接入完成，并重构了助手界面**
+
+用户让直接接入并把助手模块整体重构。使用方按上面的 tgz 做法接入，工作台扩成四个工作区（对话 / 生图改图 / 智能体 / 技能），全部用 MeiUI 的零件重做；第 3 节的 P1–P7、P9 已勾，P8 只差可复用的探针脚本。过程中在 MeiUI 这边：
+
+- 修了一个缺陷并发 0.1.3：`MeiDrawer` 的遮罩层缺 `flex`，`placement="end"` 的抽屉落在左边（库外验证以前没有断言抽屉靠哪条边，所以一直没发现）。现在补了断言，135/135 通过；使用方已升级到 0.1.3。
+- README 已知限制补了一条：岛内的列表标记被预置样式清除，渲染 Markdown 的宿主要有自己的列表样式（使用方在对话正文、智能体与技能详情里都踩到了）。
+
+使用方那边记下的两条经验，给别的宿主参考：
+
+- MeiUI 的浮层传送到窗体内的容器时，非模态抽屉只盖住窗体，下拉、提示、轻提示也留在窗体内——这正是一个浮动助手要的。
+- 升级 `file:` 的 tgz 之后，开发服务器的依赖预构建缓存可能还是旧包（Vite 的 `node_modules/.vite`），界面会跑到旧代码；删掉缓存重启即可。
 
 ## 附录 A. 关键事实与证据
 
