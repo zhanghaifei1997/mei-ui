@@ -10,7 +10,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4180 --strictPort"
   },
   "dependencies": {
-    "@mei/ui": "file:vendor/mei-ui-0.1.1.tgz",
+    "@mei/ui": "file:vendor/mei-ui-0.1.2.tgz",
     "vue": "3.5.41"
   },
   "devDependencies": {

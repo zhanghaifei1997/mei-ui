@@ -89,8 +89,8 @@ importers:
   verify:
     dependencies:
       '@mei/ui':
-        specifier: file:vendor/mei-ui-0.1.1.tgz
-        version: file:verify/vendor/mei-ui-0.1.1.tgz(vue@3.5.41(typescript@6.0.3))
+        specifier: file:vendor/mei-ui-0.1.2.tgz
+        version: file:verify/vendor/mei-ui-0.1.2.tgz(vue@3.5.41(typescript@6.0.3))
       vue:
         specifier: 3.5.41
         version: 3.5.41(typescript@6.0.3)
@@ -177,10 +177,10 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@mei/ui@file:verify/vendor/mei-ui-0.1.1.tgz':
-    resolution: {integrity: sha512-H07ZGuUF2rEsKvs51BlYO493j3bndDvAzFYVdlitXN1zTOt28mABaYjsPNcE4Zndt7AtBn0/vxKsIxL2osiDCw==, tarball: file:verify/vendor/mei-ui-0.1.1.tgz}
-    version: 0.1.1
-    engines: {node: ^22.18.0 || ^24.12.0, pnpm: '>=11.0.0'}
+  '@mei/ui@file:verify/vendor/mei-ui-0.1.2.tgz':
+    resolution: {integrity: sha512-RpQeGLa5BKvndWCEWRPtkeAgfUOGwU4lvkGwYp+rPAoYXrZjQIiM3+EoZy765p6gXddNhjhUnAjyWc51bvEz9Q==, tarball: file:verify/vendor/mei-ui-0.1.2.tgz}
+    version: 0.1.2
+    engines: {node: '>=20'}
     peerDependencies:
       vue: ^3.5.0
 
@@ -897,7 +897,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@mei/ui@file:verify/vendor/mei-ui-0.1.1.tgz(vue@3.5.41(typescript@6.0.3))':
+  '@mei/ui@file:verify/vendor/mei-ui-0.1.2.tgz(vue@3.5.41(typescript@6.0.3))':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@internationalized/date': 3.12.4

@@ -1,15 +1,30 @@
 {
   "name": "@mei/ui",
-  "version": "0.1.1",
-  "private": true,
+  "version": "0.1.2",
   "description": "MeiUI —— BoardUI 免费层（MIT）的 Vue 3 移植：面向仪表盘与智能体界面的组件库",
+  "keywords": [
+    "vue",
+    "vue3",
+    "component-library",
+    "ui",
+    "dashboard",
+    "agent",
+    "tailwindcss",
+    "chinese",
+    "中文",
+    "组件库"
+  ],
   "type": "module",
   "license": "MIT",
+  "author": "张海飞",
   "engines": {
-    "node": "^22.18.0 || ^24.12.0",
-    "pnpm": ">=11.0.0"
+    "node": ">=20"
   },
   "packageManager": "pnpm@11.16.0",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "files": [
     "dist",
     "CHANGELOG.md",

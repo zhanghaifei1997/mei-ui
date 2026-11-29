@@ -1,6 +1,7 @@
 // 给消费方打包：构建 → 库外验证 → pnpm pack → 把 tgz 复制进消费方的 vendor/ 目录（清掉旧版本）。
 //
-// MeiUI 以 tgz 入库的方式接入消费方（见 README「接入运营后台」）：消费方的 package.json 写
+// MeiUI 发布在 npm 上；离线、内网，或者要把某个构建锁死在仓库里时，改用 tgz 入库的方式接入消费方
+// （见 README「安装」）：消费方的 package.json 写
 //   "@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"
 // 这个包提交在消费方的仓库里，所以干净克隆 + pnpm install --frozen-lockfile 不依赖任何本机路径。
 //

@@ -70,11 +70,11 @@ const filters = [{ key: 'plan', label: '全部套餐', options: [{ value: 'Growt
 
 ## 安装
 
-包名是 `@mei/ui`。MeiUI 是内部专属项目，**以 tgz 入库的方式接入**：打包出来的 tgz 提交进使用方的仓库，`package.json` 用 `file:` 指向它。这样干净克隆 + `pnpm install --frozen-lockfile` 不依赖任何本机路径，流水线的容器里也装得上。
+包名是 `@mei/ui`，发布在 npm 上。
 
-```jsonc
-// 使用方的 package.json
-"dependencies": { "@mei/ui": "file:./vendor/mei-ui-0.1.0.tgz" }
+```bash
+pnpm add @mei/ui
+# npm install @mei/ui / yarn add @mei/ui 同理
 ```
 
 ```ts
@@ -90,18 +90,23 @@ createApp(App).mount('#app');
 
 类型检查请用 TypeScript 6.x：`vue-tsc@3.3` 还不支持 7.x 的原生编译器。`tsconfig` 里的 `skipLibCheck` 保持 Vue 脚手架默认的 `true`。
 
+离线、内网，或者要把某个构建锁死在仓库里时，仍然可以用 tgz：`pnpm pack:consumer -- <使用方目录> --write` 把 tgz 复制进使用方的 `vendor/` 并改写依赖声明（`"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`），tgz 提交进使用方的仓库。这样干净克隆 + `pnpm install --frozen-lockfile` 不依赖任何本机路径，流水线的容器里也装得上。
+
 ### 升级
 
 ```bash
 # 在 MeiUI 仓库里
 #   1. 改 package.json 的 version，在 CHANGELOG.md 里记一笔
-#   2. 一条命令：构建 → 库外验证 → 打包 → 复制进使用方的 vendor/（清掉旧版本）
-#      它会把 verify/package.json 里的包名同步成新版本，这个文件要随版本一起提交
-pnpm pack:consumer -- <使用方目录> --write
-#   3. 在使用方里 pnpm install，把 package.json 和 lockfile 放在同一个提交里
+#   2. 发布前完整跑一遍库外验证
+pnpm verify:consumer
+#   3. 提交，然后发布（publishConfig 已指向 npm 官方源、公共包；账号开了两步验证的话按提示输入验证码）
+npm publish
+#   4. 打标签（v<版本>），使用方照常升级依赖
 ```
 
-`--skip-verify` 跳过库外验证（只构建、打包、复制），交付前应当完整跑一次。
+国内镜像同步新版本有延迟，刚发布完在镜像源上装不到属于正常现象；等同步完成，或临时从官方源装。
+
+用 tgz 接入的使用方不走 npm：改完版本后跑 `pnpm pack:consumer -- <使用方目录> --write`（构建 → 库外验证 → 打包 → 复制进使用方的 vendor/ 并清掉旧版本；它会把 `verify/package.json` 里的包名同步成新版本，这个文件要随版本一起提交），再在使用方里 `pnpm install`，把 `package.json` 和 lockfile 放在同一个提交里。`--skip-verify` 跳过库外验证（只构建、打包、复制），交付前应当完整跑一次。
 
 ## 接入
 
@@ -143,7 +148,7 @@ const email = ref('');
 
 **宿主没有主题系统**：用 `MeiThemeToggle`（或 `applyTheme('dark')` / `useThemeMode()`，键 `mei-ui:theme`）。它把 `.dark` 写在 `<html>` 上、记在 localStorage，切换时从点击处做圆形展开。
 
-**宿主有自己的主题系统**（运营后台就是）：不要让 `MeiThemeToggle` 去改 `<html>`，两套偏好会打架。把宿主的状态传给岛，开关用受控写法：
+**宿主有自己的主题系统**（已有的后台多半是）：不要让 `MeiThemeToggle` 去改 `<html>`，两套偏好会打架。把宿主的状态传给岛，开关用受控写法：
 
 ```vue
 <MeiUIRoot :theme="isDark ? 'dark' : 'light'">
@@ -309,7 +314,7 @@ const backend: AgentChatBackend = {
 | `createDemoBackend()` | 脚本回答 |
 | `useAgentChat({ backend })` | 无界面的对话状态：`messages` / `status` / `error` / `sendMessage` / `stop`，只要零件、不要整屏时用 |
 
-**把 OpenAI 风格的 SSE 映射成分片**（使用方的流式接口 这类"OpenAI 风格 chunk + 自定义事件帧"）：
+**把 OpenAI 风格的 SSE 映射成分片**（"OpenAI 风格 chunk + 自定义事件帧"这类接口）：
 
 ```ts
 import { createSseBackend, mapOpenAiChunk } from '@mei/ui';
@@ -445,25 +450,25 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
 
 浏览器实测要 playwright-core 和 Chrome：两个位置参数可以省略，改由环境变量（`MEI_PLAYWRIGHT_CORE_DIR`、`MEI_CHROME`）或 `verify/local.config.json`（不进仓库）提供，或者自动探测。`node verify/probe.mjs --only host-window,container` 只跑某几个场景；`--shots <目录>` 指定截图目录。
 
-## 接入运营后台
+## 接入示例：嵌进一个已有的后台
 
-运营后台（仓库内简称 prototype，应用在 `apps/<app>`）是第一个使用方，首个场景是全局 AI 助手。接入时的要点，也是给别的宿主的参考：
+第一个使用方是一个已有的后台（Vue 3 + Vite、antd 组件库、Tailwind v4、pnpm workspace），首个场景是全局 AI 助手浮窗。接入时的要点，也是给别的宿主的参考：
 
-1. **依赖**：`apps/<app>/package.json` 写 `"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库；`pnpm install` 后把 `package.json` 和 lockfile 放在同一个提交里。MeiUI 的 `reka-ui`、`tailwind-merge`、`@internationalized/date`、`@internationalized/number` 区间覆盖后台当前锁定的版本，不会装出第二份。
+1. **依赖**：从 npm 安装，和后台里其他依赖走同一套版本管理（monorepo 用 catalog，单应用直接写版本号）；装完看一眼锁文件，MeiUI 的 `reka-ui`、`tailwind-merge`、`@internationalized/date`、`@internationalized/number` 应当复用后台已有的版本，而不是多出一份。
 2. **单一注入点**：新建一个只做封装的模块，作为唯一 `import '@mei/ui/styles.css'` 的地方，并导出预设好的根组件；其他代码一律从封装层取，不直接 import 样式表，也不散写配置。封装放在哪一层由使用范围决定——新建的都是新文件，后台现有的入口、全局样式和构建配置都不用动：
-   - 只有 AI 助手用：放在助手模块内（`apps/<app>/src/ai-assistant/` 下）。
-   - 预期别的页面也会用：放共享目录，例如 `apps/<app>/src/components/mei-ui/`。
+   - 只有 AI 助手用：放在助手模块内（`src/ai-assistant/` 下）。
+   - 预期别的页面也会用：放共享目录，例如 `src/components/mei-ui/`。
 
    ```ts
-   // apps/<app>/src/components/mei-ui/mei-root.ts（放在哪一层见上）
+   // src/components/mei-ui/mei-root.ts（放在哪一层见上）
    import { defineComponent, h, type PropType } from 'vue';
    import '@mei/ui/styles.css';
    import { MeiUIRoot, type UI_ROOT_Props } from '@mei/ui';
 
-   /** 强调色对齐后台的 #3F54E2 色阶；层级基准对齐后台的弹层基准 2000。 */
+   /** 强调色对齐后台的主色阶；层级基准对齐后台的弹层基准。 */
    export const MEI_THEME_VARS = { '--mei-color-accent-50': '#…', /* …共 11 档… */ '--mei-color-accent-950': '#…', '--mei-z-index-base': '2000' };
 
-   /** 预设好的根：中文、继承后台字体（MiSans）、主题受控于后台的暗色开关。 */
+   /** 预设好的根：中文、继承后台字体、主题受控于后台的暗色开关。 */
    export const HostMeiUIRoot = defineComponent({
      name: 'HostMeiUIRoot',
      props: { theme: { type: String as PropType<'light' | 'dark' | 'auto'>, default: 'light' }, themeVars: Object as PropType<Record<string, string>> },
@@ -479,7 +484,7 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
    - `--mei-z-index-base: 2000`（大于 1448）：从浮窗里打开的下拉、tooltip、对话框都在浮窗之上，可点击、键盘可达。
    - `:portal="false"`（或指向窗体内的容器）：浮层留在窗体的 DOM 里，不被裁切、不脱离窗体的层叠上下文。
    - 对话框用 `:modal="false"`：打开期间后台的其余界面（包括助手自己）照常可用。
-4. **流式接口**：使用方的流式接口 是 OpenAI 风格 chunk 加自定义事件帧，用 `createSseBackend` + `mapOpenAiChunk` 映射（见上文）。正文 Markdown 用 `#markdown` 插槽接后台自己的渲染器；思考过程、工具卡、附件由 `MeiAgentMessage` 的分片模型承载。
+4. **流式接口**：后台自己的流式接口是 OpenAI 风格 chunk 加自定义事件帧，用 `createSseBackend` + `mapOpenAiChunk` 映射（见上文）。正文 Markdown 用 `#markdown` 插槽接后台自己的渲染器；思考过程、工具卡、附件由 `MeiAgentMessage` 的分片模型承载。
 5. **会话存后端**：`<MeiAgentChat :persist="false" …>`，关掉本地存储、端点探测和用不上的外壳部分。
 6. **架构约束**：模块的铁律改为"第三方组件仅允许 `@mei/ui`"；架构断言的裸名白名单加入 `@mei`。
 7. **测试环境**（happy-dom）：用到 MeiUI 组件的测试按需补 `ResizeObserver`、`matchMedia` 桩；断言结构与类名，不断言样式。
@@ -496,7 +501,7 @@ pnpm pack:consumer -- <使用方目录> --write   # 给使用方打包
 
 - **隔离靠类名前缀**。宿主如果用 id 或高优先级选择器直接选中岛内元素，仍然能盖掉 MeiUI；反过来，宿主自己的元素只要不带 `mei-ui` 类就不会被库触碰。
 - **只做中文**。没有翻译层，也没有英文文案；界面上保留了品牌名、模型 id 和 `API`、`Token` 这类通用缩写。
-- **字号是 rem**（与上游一致），会随 `<html>` 的 `font-size` 缩放；间距、圆角多为 px。控件高度是 36px / 32px / 24px（`medium` / `small` / `xs`），和运营后台设计规范的 32px 不完全一致。字号阶梯和圆角是 CSS 变量，可以在 `theme-vars` 里覆盖；控件高度要靠选档。
+- **字号是 rem**（与上游一致），会随 `<html>` 的 `font-size` 缩放；间距、圆角多为 px。控件高度是 36px / 32px / 24px（`medium` / `small` / `xs`），和不少后台设计规范的 32px 不完全一致。字号阶梯和圆角是 CSS 变量，可以在 `theme-vars` 里覆盖；控件高度要靠选档。
 - **不随包发布字体**。库只声明回退链（Inter → system-ui…），想和宿主一致用 `font="inherit"`。
 - **强制主题不能反向嵌套**：`data-mei-theme="light"` 的岛里再嵌一个 `theme="dark"` 的岛，里层岛的 `dark:` 变体不生效（暗色令牌本身生效）。同一个方向嵌套没问题。
 - **Pro 没有移植，只有原创实现**。MeiUI 没有 BoardUI Pro 的许可：Pro 的源码不在包里，也不曾用作实现依据。

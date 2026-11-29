@@ -6,7 +6,7 @@
 | 创建 | 2026-11-29 |
 | 事实来源 | 当日对 MeiUI 源码与 `dist/` 产物、使用方仓库 配置的只读核实。关键证据见附录 A，未核实项见附录 B |
 | 关联文档 | `README.md`、`docs/PORTING.md`（移植约定与踩坑的正本） |
-| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已有本地提交与标签 `v0.1.0`、`v0.1.1`（无远端、未推送，见 Q6）。接入方任务（第 3 节）未执行；复核结论与在 使用方仓库 隔离副本里做的接入验证见第 7 节 |
+| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已有本地提交与标签 `v0.1.0`、`v0.1.1`（无远端、未推送，见 Q6）；分发方式已改定为发布到 npm，`v0.1.2` 已备好、等用户本人登录后发布（见第 7 节的补记）。接入方任务（第 3 节）未执行；复核结论与在 使用方仓库 隔离副本里做的接入验证见第 7 节 |
 
 路径约定：不带说明的路径都相对 MeiUI 仓库根目录；标"(使用方仓库)"的相对 使用方仓库 仓库根目录。
 
@@ -107,6 +107,7 @@
   - 验收：
     - 执行 `pnpm pack:consumer -- <使用方仓库>/apps/<app>` 后，vendor 目录只有一个 tgz，版本与 `package.json` 一致。
     - 与 P1 联合验收：使用方仓库 干净克隆 `pnpm install --frozen-lockfile` 成功，不依赖任何本机路径。
+  - 补记（2026-11-29 傍晚）：分发方式改为发布到 npm（见 Q1 与第 7 节的补记），本项的脚本保留为备选路径。干净克隆 + `--frozen-lockfile` 已在 使用方仓库 的临时 worktree 里实测通过。
 
 - [x] **A3【必须·高】发布构建可复现，产物干净**
   - 证据：`pnpm build` = `prepare:src → clean:dist → build:css → build:js → build:types → check-types`；演示站 watcher 改写 `dev/.vite/mei-ui.dev.css`，`build-css.mjs` 的 `assertNoDevClasses` 断言发布 CSS 不含只在 `dev/src` 出现的类名；`scripts/check-types.mjs` 断言 `dist/types` 与 `src` 一一对应（构建输出「类型产物自检：688 个 .d.ts，全部对应到 src/ 里的源码」）。sourcemap（可选项）未做。
@@ -438,7 +439,7 @@
     - 至少抽三条新增断言，用"故意改坏库源码"的方式确认它们会变红，证明断言有效。
 
 - [x] **G2【必须·中】接入指南**
-  - 证据：README「接入运营后台」一节：受控主题、强制浅色、字体继承、层级变量、传送容器、非模态对话框、中文、升级流程、预编译 CSS 的类名限制；`PORTING.md` §1 引用本清单。"另一位同事或干净环境从零走一遍"未执行。
+  - 证据：README「接入运营后台」一节（2026-11-29 傍晚改名为「接入示例：嵌进一个已有的后台」，见第 7 节的补记）：受控主题、强制浅色、字体继承、层级变量、传送容器、非模态对话框、中文、升级流程、预编译 CSS 的类名限制；`PORTING.md` §1 引用本清单。"另一位同事或干净环境从零走一遍"未执行。
   - 现状：README 面向库的使用者写了通用接入，没有针对 使用方仓库 的内容：受控主题、强制浅色、字体继承、层级变量、传送容器、中文、许可见证、升级流程，以及预编译 CSS 的类名限制（使用方传的 Tailwind 类只有库自己用过才生效）。
   - 修法：README 增加"接入运营后台"一节，覆盖上述内容；`PORTING.md` 引用本清单。
   - 验收：另一位同事或干净环境按 README 从零走一遍能成功。
@@ -449,7 +450,7 @@
   - 现状：(使用方仓库) `apps/<app>/package.json` 没有任何 `file:`、`link:` 先例；catalog 里 `reka-ui ^2.10.4`、`tailwind-merge ^3.6.0`。仓库 registry 是 npmmirror，没有私有源。流水线在容器里跑，锁文件必须与 `package.json` 同一提交。`turbo.json` 的 `globalDependencies` 含锁文件，接入会让全部缓存失效一次。
     - 注意：对 `package.json` 跑 eslint（包括 `pnpm lint`）即使不带 `--fix`，`eslint-plugin-pnpm` 也会把缺失的 catalog 条目直接写进 `pnpm-workspace.yaml`（2026-11-29 实证）。执行本任务前后用 `git status` 核对工作树。
   - 修法：
-    - `apps/<app>/package.json` 增加 `"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库。
+    - 改定（2026-11-29 傍晚，见第 7 节的补记）：MeiUI 发布到 npm 后，依赖改为从 npm 装——`pnpm-workspace.yaml` 的 catalog 加 `@mei/ui`，`apps/<app>/package.json` 写 `"@mei/ui": "catalog:"`，和 antd 一样；不再有 vendor 目录。刚发布的版本在 npmmirror 上有同步延迟，装不到就等同步完成或临时从官方源装。原做法（`"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库）降为备选。
     - catalog 按 B1 的结论调整 `reka-ui`、`tailwind-merge`。
     - `pnpm install` 更新锁文件，与 `package.json` 同一提交。
     - 不需要改 `apps/<app>/vite.config.ts`（现有配置没有 alias、dedupe、external）。
@@ -515,7 +516,7 @@
 
 | 编号 | 问题 | 现状 | 建议 |
 | --- | --- | --- | --- |
-| Q1 | 分发方式 | `private: true`；只有 tgz 做过库外验证 | tgz 入库（A2 的做法）。备选：把 MeiUI 并进 使用方仓库 的 workspace，与"独立库、不受运营后台规范约束"的定位冲突；私有 registry，目前没有基础设施 |
+| Q1 | 分发方式 | — | 已改定（2026-11-29 傍晚）：用户明确"愿意公开"，发布到 npm（`@mei/ui`，公共包，v0.1.2 起）；tgz 入库降为备选（离线、内网、锁死某个构建）。此前的结论是 tgz 入库，见第 7 节的补记 |
 | Q2 | `LICENSE` 版权人 | 已定为个人署名（2026-11-29） | 已关闭 |
 | Q3 | 业务页面是否要求符合运营后台设计规范 | MeiUI 的字号与控件高度和规范不一致；AI 助手模块样式豁免，不受影响 | 首期只在 AI 助手使用；业务页面要用时再做 C6 |
 | Q4 | 聊天模板的定位 | `MeiAgentChat` 绑定 AI SDK | 在 `MeiAgentChat` 上扩展（F1–F4 的做法），省得在助手里重写一遍外壳 |
@@ -580,6 +581,21 @@
 **接入方仍要做的**：第 3 节的 P1–P9 都还没开始；架构断言的 12 项存量违规要在接入时清理；第三方声明的放置位置（Q7）未定。
 
 **顺带记下的运营后台的两个事实**：它的 Tailwind 会扫描 `apps/` 下所有没有被 git 忽略的目录，构建产物放在自定义的未忽略目录里会被扫进全局样式；它的生产构建可复现（同源码两次构建逐字节一致），可以用两次带 `--sourcemap` 的构建、按 `sources` 比对模块归属，判断一次接入影响了哪些分片。
+
+**补记（2026-11-29 傍晚）：分发方式改为发布到 npm**
+
+用户问同事怎么安装、为什么不直接发布到 npm，随后明确"愿意公开"。核实过的事实：`@mei` 作用域下目前没有任何包（应当可用，网站拦了匿名探测，没法百分百确认）；不带作用域的 `mei-ui` 已被别人占用，所以维持 `@mei/ui`；本机 npm 登录已失效（`npm whoami` 返回 401）；用户提到的那次"KuiklyUI 开源组件发布"是 Kotlin 组件发到 Maven 仓库，和 npm 无关，没有可复用的账号或流程。
+
+已做（v0.1.2，本地提交、未打标签、未发布）：
+
+- `package.json` 去掉 `private`，加 `publishConfig`（npm 官方源、公共包），`engines` 放宽为只要求 Node >= 20（原来要求 pnpm >= 11，那是仓库自己的开发工具链，不该加给使用方），补 `author`、`keywords`。
+- README「安装」「升级」改为从 npm 安装；「接入运营后台」改名为「接入示例：嵌进一个已有的后台」，不再写具体项目的名字、路径和内部接口名。CHANGELOG 记 0.1.2。
+- 验证：`node scripts/verify-consumer.mjs --skip-browser` 通过（体积预算 15/15；库的源码没变，浏览器实测这次没跑）；`npm publish --dry-run` 通过（700 个文件，压缩后 696 KB，"Publishing to https://registry.npmjs.org/ with tag latest and public access"）；tarball 文本扫描没有个人路径、内部地址和密钥样字符串。
+- 顺带实测了 tgz 路径：只含 tgz、`package.json`、锁文件的全新检出跑 `pnpm install --frozen-lockfile` 通过（13.7 秒，锁文件逐字节不变）。
+
+还没做、要用户本人出面：重新登录 npm；建 `mei` 组织（名字不可用就换作用域并改包名）；执行 `npm publish`；公开的源码仓库（目前没有远端，`package.json` 里还没有 `repository`）；标签 `v0.1.2` 等发布成功后再打。
+
+使用方仓库 侧的接法随之改变：依赖从 npm 装（走 catalog，和 antd 一样），不再有 vendor 目录；注意 npmmirror 的同步延迟。
 
 ## 附录 A. 关键事实与证据
 
