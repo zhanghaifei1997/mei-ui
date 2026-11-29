@@ -1,0 +1,842 @@
+/* ---------------------------------------------------------------------------
+ * MeiUI stylesheet entry (compiled at build time; consumers never need
+ * Tailwind). scripts/build-css.mjs compiles this file with Tailwind v4 and
+ * then namespaces the result: every selector is scoped to `.mei-ui` and every
+ * custom property is prefixed with `--mei-`, so the library can live inside
+ * any app without colliding with the host's own CSS.
+ * --------------------------------------------------------------------------- */
+@import "tailwindcss";
+@import "./theme.css";
+@import "./typography.css";
+@import "./globals.css";
+
+/* Class candidates: the library sources, and (demo builds only, via
+ * scripts/build-css.mjs --with-dev) the demo app. */
+@source "../**/*.{vue,ts}";
+@source "../../dev/src/**/*.{vue,ts}";
+
+/* ---------------------------------------------------------------------------
+ * Island root: what a `.mei-ui` subtree inherits. Tailwind's preflight puts
+ * these on html/body; here they belong to the island only.
+ * --------------------------------------------------------------------------- */
+.mei-ui {
+  color-scheme: light;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-ligatures: contextual;
+  font-kerning: normal;
+  tab-size: 4;
+  /* Height of a `contained` template (the chat starter inside a preview
+   * frame). Override it on any ancestor to size the frame. */
+  --template-preview-height: 760px;
+  /* Stacking layers of MeiUI's overlays, all from one base: dialogs, drawers,
+   * the command palette and notification stacks on the base; dropdowns,
+   * popovers, context menus and date pickers above them (a menu opened inside
+   * a dialog must clear its backdrop); tooltips above those; toasts on top.
+   * A host that keeps its own windows at a higher z-index lifts the whole
+   * stack with one variable — inline on MeiUIRoot, so it reaches the portals:
+   *   <MeiUIRoot :theme-vars="{ '--mei-z-index-base': '2000' }"> */
+  --z-index-base: 100;
+  --z-index-overlay: calc(var(--z-index-base));
+  --z-index-floating: calc(var(--z-index-base) + 10);
+  --z-index-tooltip: calc(var(--z-index-base) + 20);
+  --z-index-toast: calc(var(--z-index-base) + 30);
+}
+
+/* `<MeiUIRoot font="inherit">`: the island takes the host's font. The
+ * variable is re-pointed rather than one rule, so `font-sans` utilities
+ * inside the island and the headings rule below follow as well. */
+.mei-ui[data-mei-font="inherit"] {
+  --font-sans: inherit;
+  font-family: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+ * Library-created island roots: the portals. A portalled panel or overlay
+ * carries `mei-ui` itself, so it is no island's descendant — and Tailwind's
+ * preflight, scoped to `.mei-ui *`, never reaches it. Such a root stayed
+ * `content-box` and rendered wider than it declared (a `w-[266px] p-2 border`
+ * panel measured 288px). Host-created roots (`MeiUIRoot`) are the host's own
+ * elements and are deliberately left alone.
+ *
+ * `:where()` keeps this at the specificity of `.mei-ui` alone, so the
+ * utilities a portal root carries (`p-4`, `border`, …) still win.
+ * --------------------------------------------------------------------------- */
+.mei-ui:where(.mei-island) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+/* A floating panel takes pointer input unless it says otherwise (a tooltip
+ * carries `pointer-events-none`). Spelled out because of modals: while one is
+ * open Reka sets `pointer-events: none` on <body> and restores `auto` only on
+ * its own layers — a MeiUI panel is not one of them, and without this its
+ * items cannot be clicked, the click falling through to the dialog behind.
+ * `:where()` keeps the rule weaker than that utility. */
+.mei-ui:where([data-placement]) {
+  pointer-events: auto;
+}
+
+/* Headings inside the island take the island's font and colour, the way
+ * Tailwind's preflight already takes its size and weight. Without this a
+ * host's own `h2 { font-family: … }` reaches headings put inside the island. */
+.mei-ui :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+ * Exit hold for Reka-managed overlays (see src/aria/motion.ts). Reka keeps an
+ * overlay mounted until a CSS animation on it ends; upstream instead holds it
+ * with `data-exiting` while a transition plays. This invisible animation of
+ * the same length reconciles the two: it animates nothing but a private
+ * custom property, so the transition stays in charge of what is seen.
+ * --------------------------------------------------------------------------- */
+@keyframes presence-hold {
+  to {
+    --mei-presence: 1;
+  }
+}
+.mei-overlay-hold {
+  animation: presence-hold var(--mei-hold-ms, 200ms) linear forwards;
+}
+
+/* ---------------------------------------------------------------------------
+ * Notification viewport (TransitionGroup): as cards enter and leave, the ones
+ * that stay glide to their new place. Upstream does this with a spring; the
+ * curve below is that settle, in CSS.
+ * --------------------------------------------------------------------------- */
+.mei-notification-move {
+  transition: transform 0.45s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+/* ---------------------------------------------------------------------------
+ * Data Grid toolbar (Transition): the default toolbar and the row-selection
+ * toolbar cross-fade in the same grid cell, 180ms as upstream. The one on its
+ * way out must not catch clicks meant for the one arriving.
+ * --------------------------------------------------------------------------- */
+.mei-grid-toolbar-enter-active,
+.mei-grid-toolbar-leave-active {
+  transition: opacity 0.18s ease-in-out;
+}
+.mei-grid-toolbar-leave-active {
+  pointer-events: none;
+}
+.mei-grid-toolbar-enter-from,
+.mei-grid-toolbar-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-grid-toolbar-enter-active,
+  .mei-grid-toolbar-leave-active {
+    transition-duration: 0s;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Chat transcript lines: a line of a streamed reply softens in out of a blur
+ * the moment it mounts, then only grows (MeiAgentMessage). Upstream animates
+ * each line with Motion — opacity 0, blur 5px, 4px low, 420ms on its curve —
+ * and keeps `filter: blur(0)` on the settled line; the same in CSS.
+ * --------------------------------------------------------------------------- */
+.mei-chat-line {
+  animation: chat-line-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  filter: blur(0);
+}
+@keyframes chat-line-in {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+/* The caret after the last character of a reply still arriving (MeiAgentMessage). */
+.mei-chat-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 2px;
+  vertical-align: -0.15em;
+  border-radius: 1px;
+  background-color: var(--color-text-primary);
+  animation: chat-caret 1s steps(1, end) infinite;
+}
+@keyframes chat-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-chat-line {
+    animation: none;
+  }
+  .mei-chat-caret {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Tree view rows (TransitionGroup): a row unfolds from nothing when its
+ * branch opens and folds away when it closes — height, the 1px paddings,
+ * opacity, a 4px rise and a 4px blur, on upstream's ease. The resting height
+ * is the row's (36px, 32px at `size="sm"`) plus those paddings; it only
+ * applies for the length of the transition, the row is auto-sized at rest.
+ * --------------------------------------------------------------------------- */
+.bui-tree-view {
+  --tree-row: 38px;
+}
+.bui-tree-view[data-size="sm"] {
+  --tree-row: 34px;
+}
+.mei-tree-move {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mei-tree-enter-active,
+.mei-tree-leave-active {
+  transition:
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mei-tree-enter-from,
+.mei-tree-leave-to {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  filter: blur(4px);
+}
+.mei-tree-enter-to,
+.mei-tree-leave-from {
+  height: var(--tree-row);
+  padding-top: 1px;
+  padding-bottom: 1px;
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-tree-move,
+  .mei-tree-enter-active,
+  .mei-tree-leave-active {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Agent trails (TaskList, WebSearch, AgentProgress). A row lands once — it
+ * mounts already revealed and only ever grows afterwards — so the entrance
+ * is a single CSS animation on the row itself rather than a transition that
+ * would need a leave path. Height is animated through the grid so the row can
+ * be any height.
+ * --------------------------------------------------------------------------- */
+.mei-trail-enter {
+  animation: trail-enter 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@keyframes trail-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(-2px);
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.mei-trail-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+.mei-trail-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.mei-trail-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+/* A label being worked on: a highlight sweeps across it. Text colour comes
+ * from the gradient, so the element's own colour is made transparent. */
+.mei-trail-shimmer {
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    var(--color-text-secondary) 16%,
+    var(--color-text-secondary) 38%,
+    var(--color-text-primary) 50%,
+    var(--color-text-secondary) 62%,
+    var(--color-text-secondary) 84%
+  );
+  background-position: 200% center;
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: trail-shimmer 2.6s linear infinite;
+}
+@keyframes trail-shimmer {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: -100% center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-trail-enter {
+    animation: none;
+  }
+  .mei-trail-collapse {
+    transition: none;
+  }
+  .mei-trail-shimmer {
+    color: var(--color-text-secondary);
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Composer, working state: a control in liquid glass. A translucent fill that
+ * blurs whatever is behind it — the composer loader's light, usually — with a
+ * bright edge and a sheen along the top. Declared after the utilities on
+ * purpose: it replaces the control's own background while it is glass.
+ * --------------------------------------------------------------------------- */
+.mei-composer-glass {
+  background-color: color-mix(in oklab, var(--color-foreground-full) 58%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-foreground-full) 78%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--color-white) 65%, transparent);
+}
+.dark .mei-composer-glass {
+  background-color: color-mix(in oklab, var(--color-foreground-full) 16%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--color-foreground-full) 24%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--color-white) 10%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+ * Agent avatar (MeiAgentAvatar, MeiAgentCreator). A paper sheet drawn as SVG:
+ * the grain is a filter on the sheet alone and the idle motion is CSS on the
+ * box around the SVG, so the sheet is painted once and only ever moved. The
+ * sheets under the top one are the paper's edge, a shade of the same colour.
+ * --------------------------------------------------------------------------- */
+.mei-agent-avatar {
+  --avatar-edge: color-mix(in oklab, var(--avatar-paper) 64%, #1c110b);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  line-height: 0;
+}
+.mei-agent-avatar > svg {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 70%;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mei-agent-avatar:hover > svg {
+  transform: rotate(-4deg) scale(1.04);
+}
+.mei-agent-avatar-float {
+  animation: agent-float 5.2s ease-in-out infinite;
+  animation-delay: var(--avatar-float-at, 0s);
+}
+@keyframes agent-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3.5%) rotate(1.6deg);
+  }
+}
+.mei-agent-avatar-edge {
+  fill: var(--avatar-edge);
+  stroke: var(--avatar-edge);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.mei-agent-avatar-top {
+  fill: var(--avatar-paper);
+  stroke: var(--avatar-paper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.mei-agent-avatar-outline {
+  stroke: var(--avatar-paper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.mei-agent-face {
+  --avatar-ink: #241a16;
+  display: block;
+  overflow: visible;
+}
+.mei-agent-ink {
+  fill: var(--avatar-ink);
+}
+/* Declared after the fill: a filled mouth keeps its ink and gains the stroke's rounded corners */
+.mei-agent-ink-stroke {
+  fill: none;
+  stroke: var(--avatar-ink);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mei-agent-brows .mei-agent-ink-stroke,
+.mei-agent-doze .mei-agent-ink-stroke {
+  stroke-width: 3;
+}
+.mei-agent-doze {
+  opacity: 0.75;
+}
+.mei-agent-blush {
+  fill: #ef7f8c;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+/* A new mood lands with a pop, the old one shrinks away */
+.mei-agent-face-drawing {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mei-agent-face-enter-active .mei-agent-face-drawing {
+  animation: agent-face-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.mei-agent-face-leave-active .mei-agent-face-drawing {
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+.mei-agent-face-leave-to .mei-agent-face-drawing {
+  opacity: 0;
+  transform: scale(0.7);
+}
+@keyframes agent-face-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.mei-agent-blinking .mei-agent-lid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-blink 4.8s infinite;
+  animation-delay: var(--avatar-blink-at, 0s);
+}
+@keyframes agent-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.08);
+  }
+  97% {
+    transform: scaleY(1);
+  }
+}
+/* config.lookAt: the eyes are moved from wherever the face put them. The avatar sets the
+   offsets while the eyes follow the pointer; a wandering gaze is the animation instead. */
+.mei-agent-eye-look {
+  transform: translate(var(--avatar-look-x, 0px), var(--avatar-look-y, 0px));
+  transition: transform 0.36s ease-out;
+}
+.mei-agent-avatar[data-look-at="wander"] .mei-agent-eye-look {
+  animation: agent-wander 6.4s ease-in-out infinite;
+}
+/* A glance, a rest, another glance. The duration and delay come from each eye inline */
+@keyframes agent-wander {
+  0%,
+  22% {
+    transform: translate(-2.2px, 0.3px);
+  }
+  30%,
+  48% {
+    transform: translate(1.4px, -0.7px);
+  }
+  58%,
+  76% {
+    transform: translate(2.4px, 0.9px);
+  }
+  88% {
+    transform: translate(-0.6px, 1.1px);
+  }
+  100% {
+    transform: translate(-2.2px, 0.3px);
+  }
+}
+.mei-agent-talking .mei-agent-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-talk 0.24s ease-in-out infinite alternate;
+}
+@keyframes agent-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-agent-avatar-float,
+  .mei-agent-face-enter-active .mei-agent-face-drawing,
+  .mei-agent-blinking .mei-agent-lid,
+  .mei-agent-talking .mei-agent-mouth,
+  .mei-agent-avatar[data-look-at="wander"] .mei-agent-eye-look {
+    animation: none;
+  }
+  .mei-agent-avatar > svg,
+  .mei-agent-face-leave-active .mei-agent-face-drawing,
+  .mei-agent-eye-look {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Agent creator stage. Drawn on a 326 × 360 board and sized from its
+ * container's width: --stage-u is 1px at the design width (a 326px container)
+ * and shrinks below it, so the ring of moods and the arc of shapes keep their
+ * layout in a narrow sidebar. The moods keep their places — a moving target
+ * is a hard one to hit — and the little faces bob in turn instead.
+ * --------------------------------------------------------------------------- */
+.mei-agent-stage {
+  position: relative;
+  container-type: inline-size;
+}
+.mei-agent-stage-board {
+  --stage-u: min(0.30675cqw, 1px);
+  position: relative;
+  width: calc(var(--stage-u) * 326);
+  height: calc(var(--stage-u) * 360);
+  margin: 0 auto;
+  overflow: hidden;
+}
+.mei-agent-stage-ring {
+  position: absolute;
+  top: calc(var(--stage-u) * 30);
+  left: 50%;
+  z-index: 1;
+  width: calc(var(--stage-u) * 268);
+  height: calc(var(--stage-u) * 268);
+  margin-left: calc(var(--stage-u) * -134);
+  /* Its empty middle reaches down over the shapes: only the moods take clicks */
+  pointer-events: none;
+}
+.mei-agent-stage-mood {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--stage-u) * 34);
+  height: calc(var(--stage-u) * 34);
+  margin: calc(var(--stage-u) * -17) 0 0 calc(var(--stage-u) * -17);
+  pointer-events: auto;
+}
+/* A mood's face floats a little, each on its own beat; the button under it stays put */
+.mei-agent-mood-float {
+  animation: agent-mood-float 4.2s ease-in-out infinite;
+  animation-delay: var(--mood-beat, 0s);
+}
+@keyframes agent-mood-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7%) rotate(-5deg);
+  }
+}
+/* The arc of shapes runs off both sides of the board; its ends fade out */
+.mei-agent-stage-arc {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(to right, transparent, #000 26%, #000 74%, transparent);
+  pointer-events: none;
+}
+.mei-agent-stage-anchor {
+  position: absolute;
+  top: calc(var(--stage-u) * 331);
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+.mei-agent-stage-shape {
+  position: absolute;
+  width: calc(var(--stage-u) * 56);
+  height: calc(var(--stage-u) * 56);
+  margin: calc(var(--stage-u) * -28) 0 0 calc(var(--stage-u) * -28);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-agent-mood-float {
+    animation: none;
+  }
+}
+.mei-agent-creator-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-background-primary-active) transparent;
+}
+
+/* ---------------------------------------------------------------------------
+ * Chart cards: how a mark arrives. A card re-keys its marks when its range
+ * changes, so the same animations play again for the new data.
+ * --------------------------------------------------------------------------- */
+@keyframes chart-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The dash is as long as the line (--chart-length, set inline), so the line draws itself in */
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: var(--chart-length);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chart-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes chart-grow-wide {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* A halo leaving the active point, again and again */
+@keyframes chart-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.mei-chart-fade-in {
+  animation: chart-fade-in 0.45s ease-out both;
+}
+.mei-chart-draw {
+  animation: chart-draw 0.6s ease-out both;
+}
+.mei-chart-grow-up {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chart-grow-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mei-chart-grow-wide {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: chart-grow-wide 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mei-chart-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-pulse 1.4s ease-out infinite;
+}
+/* An arc filling to --ring-progress (0–100) on a path scaled to 100 long */
+@keyframes chart-ring-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: calc(100 - var(--ring-progress));
+  }
+}
+.mei-chart-ring-fill {
+  stroke-dashoffset: calc(100 - var(--ring-progress));
+  animation: chart-ring-fill 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* A ring's name beside where its arc begins, and what a gauge says in its middle */
+.mei-chart-ring-label {
+  font-size: 10px;
+  font-weight: 500;
+}
+.mei-chart-centre {
+  font-size: 30px;
+  font-weight: 500;
+  fill: var(--color-text-primary);
+}
+/* The share written in a funnel's pill */
+.mei-chart-pill-label {
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--color-text-primary);
+}
+/* The average in the middle of a score radar */
+.mei-chart-score {
+  font-size: 20px;
+  font-weight: 500;
+  fill: var(--color-text-primary);
+}
+/* A Sankey node's name, and a source's value under it */
+.mei-chart-node-label {
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--color-foreground-icon-primary);
+}
+.mei-chart-node-value {
+  font-size: 13px;
+  fill: var(--color-foreground-icon-tertiary);
+}
+/* A mark the card is not hovering, while another one is singled out */
+.mei-chart-dimmed {
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+.mei-chart-mark {
+  transition: opacity 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-chart-fade-in,
+  .mei-chart-draw,
+  .mei-chart-grow-up,
+  .mei-chart-grow-wide,
+  .mei-chart-pulse,
+  .mei-chart-ring-fill,
+  .mei-ai-ripple,
+  .mei-ai-reveal,
+  .mei-ai-countdown {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * AI image generation (MeiAiGenerationFrame). While an image is made, rings
+ * spread out from the middle of the canvas; when it is ready it is uncovered
+ * from the centre outward through a soft-edged hole that grows.
+ * --------------------------------------------------------------------------- */
+.mei-ai-ripple {
+  transform: scale(0);
+  opacity: 0;
+  animation: ai-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes ai-ripple {
+  0% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.mei-ai-countdown {
+  animation: ai-countdown 1s steps(1, end) infinite;
+}
+@keyframes ai-countdown {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.mei-ai-reveal {
+  -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 100%);
+  mask-image: radial-gradient(circle, #000 58%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  animation: ai-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ai-reveal {
+  from {
+    -webkit-mask-size: 0% 0%;
+    mask-size: 0% 0%;
+  }
+  to {
+    -webkit-mask-size: 300% 300%;
+    mask-size: 300% 300%;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Multi-agent chat. A group's agents arrive in the heading one after another,
+ * each along a small arc (--arrive-delay staggers them); one that is writing
+ * lifts a little.
+ * --------------------------------------------------------------------------- */
+.mei-agent-arrive {
+  opacity: 0;
+  transform: translate(-24px, 18px) rotate(-12deg) scale(0.6);
+  transition: transform 0.3s ease;
+}
+.mei-agent-arrived {
+  animation: agent-arrive 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--arrive-delay, 0s);
+}
+@keyframes agent-arrive {
+  0% {
+    opacity: 0;
+    transform: translate(-24px, 18px) rotate(-12deg) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(5px, -5px) rotate(5deg) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mei-agent-speaking {
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-agent-arrive {
+    opacity: 1;
+    transform: none;
+  }
+  .mei-agent-arrived {
+    animation: none;
+  }
+  .mei-agent-speaking {
+    transform: none;
+  }
+}

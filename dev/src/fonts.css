@@ -1,0 +1,17 @@
+/* 演示站用的网页字体：Inter（BoardUI 的界面字体）与 JetBrains Mono（代码字体）。
+   两者均为 SIL Open Font License 1.1。组件库本身不带字体，只声明回退链。 */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}

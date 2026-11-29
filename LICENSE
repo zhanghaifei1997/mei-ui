@@ -1,0 +1,88 @@
+MIT License
+
+Copyright (c) 2026 张海飞
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+--------------------------------------------------------------------------------
+Third-party notices
+--------------------------------------------------------------------------------
+
+MeiUI is a Vue 3 port of the free, MIT-licensed parts of BoardUI, and a few of
+its files have other origins. Everything that ships in this package is covered
+by one of the three notices below.
+
+1. BoardUI — MIT License
+   Most components in this package are ported from BoardUI
+   (https://www.boardui.com). Only BoardUI's MIT-licensed free tier was used;
+   none of its paid ("Pro") components are included.
+
+   MIT License
+
+   Copyright (c) 2026 Mertcan Dundar Esmergul (BoardUI)
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. Token Input — Apache License 2.0
+   The Token Input files (src/base/token-input/) are adapted from vercel-labs/ui
+   (https://github.com/vercel-labs/ui), commit 724a7d6c2d0c, as carried in
+   BoardUI's token-input component.
+
+   Copyright 2026 Vercel, Inc.
+
+   Licensed under the Apache License, Version 2.0. A copy of that license is in
+   LICENSE-APACHE-2.0.txt. The attribution headers at the top of those files are
+   part of the licensed material; keep them when copying or editing the files.
+
+3. Icons — Remix Icon License v1.0
+   The generated icon modules (src/icons/generated/) embed SVG path data from
+   Remix Icon (https://remixicon.com), version 4.9.1.
+
+   Copyright (c) 2017–2026 Remix Design
+
+   This project uses icons from Remix Icon (https://remixicon.com), licensed
+   under the Remix Icon License v1.0.
+
+   The icons are NOT covered by the MIT license above. They remain governed by
+   the Remix Icon License, a copy of which is in LICENSE-REMIX-ICON.txt. That
+   license allows using and modifying the icons as functional or decorative
+   parts of a larger product — which is how MeiUI uses them — but does not allow
+   repackaging or distributing them as an icon library or icon set on their own,
+   selling them as icons, or using one as a logo or brand identity.
+
+Not part of this package: the demo site under dev/ shows BoardUI's brand
+artwork and sample images for side-by-side reference, and loads the Inter and
+JetBrains Mono fonts (SIL Open Font License 1.1). None of that is published.

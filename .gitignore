@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dev/dist/
+dev/.vite/
+verify/dist/
+verify/vendor/
+verify/pnpm-lock.yaml
+# 本机的浏览器实测配置（playwright-core 目录、Chrome 路径），见 scripts/browser-tooling.mjs
+verify/local.config.json
+*.tsbuildinfo
+.DS_Store
+shots/
+# 本机工具的会话数据
+.mimosa/
+.v2c/
+.video_agent/
+verify/src/empty.css

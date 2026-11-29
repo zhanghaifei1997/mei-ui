@@ -1,0 +1,172 @@
+/* 宿主自己的样式。两部分：
+   1) 不分层、故意写得很吵的元素级规则：验证岛外的元素完全不受 MeiUI 影响、岛内的元素不被宿主带偏
+      （MeiUI 的规则不分层且限定在 .mei-ui 内，压得过它们）。
+   2) @layer base 里的元素级重置和 <html> 上的 .dark 暗色机制——第一个消费方（运营后台）就是这个形态的宿主：
+      Tailwind v4、生产 CSS 保留 @layer、元素级重置都在层里。 */
+
+/* ---------- 2) 分层的宿主重置（运营后台那种） ---------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-width: 0;
+    border-style: solid;
+    border-color: currentcolor;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  html.dark body {
+    background: #0f1115;
+    color: #e6e6e6;
+  }
+}
+
+/* ---------- 1) 很吵的不分层规则 ---------- */
+* {
+  box-sizing: content-box;
+}
+body {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  line-height: 1.9;
+  background: #fff7ed;
+  color: #1c1917;
+}
+button {
+  background: #ef4444;
+  color: #fff;
+  font-size: 24px;
+  border: 3px solid #7f1d1d;
+  border-radius: 0;
+  padding: 12px 24px;
+  cursor: pointer;
+}
+input {
+  border: 6px solid #14532d;
+  font-size: 26px;
+  height: 60px;
+}
+h1,
+h2 {
+  font-family: 'Comic Sans MS', 'Marker Felt', cursive;
+  color: #b45309;
+}
+
+/* 宿主给岛内元素写的布局。宿主没有 Tailwind，所以不依赖 MeiUI 内部用过的工具类。 */
+.host-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 2px dashed #fdba74;
+}
+.host-panel {
+  margin: 24px;
+  border: 2px dashed #fb923c;
+}
+.island-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 0;
+}
+.island-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+.island-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+.island-note {
+  margin: 0;
+}
+.island-chat {
+  height: 720px;
+}
+.island-trigger {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid #d4d4d8;
+  border-radius: 10px;
+  background: #fff;
+  color: #18181b;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* ---------- 接入场景用的宿主容器 ---------- */
+
+/* 运营后台的 AI 助手浮窗：固定定位、层级 1400、裁切溢出、是容器查询容器 */
+.host-window {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1400;
+  width: 520px;
+  height: 420px;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.24);
+}
+/* 浮窗自己的工具条与按钮：宿主样式，和岛无关 */
+.host-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 13px;
+}
+.host-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid #d4d4d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #18181b;
+  font-size: 12px;
+}
+/* 可伸缩的宿主容器（D4）：用原生 resize 让人拖，探针用脚本改宽度 */
+.host-resizable {
+  position: relative;
+  resize: horizontal;
+  overflow: hidden;
+  width: 800px;
+  max-width: 100%;
+  height: 700px;
+  border: 2px dashed #fb923c;
+}
+.host-font {
+  font-family: 'Hoefler Text', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+}
+/* 宿主自己的主题类（MeiUIRoot 的 theme-class）：只打一个标记，探针用它确认主题类到了传送出去的浮层上 */
+.mei-theme-x {
+  --host-theme-x: 1;
+}

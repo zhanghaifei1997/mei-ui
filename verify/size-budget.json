@@ -1,0 +1,16 @@
+{
+  "//": "体积预算（消费方按 es2015 构建的入口、未压缩的原始大小，单位 KB），量的是摇树之后真正带进来的代码。改预算要在提交里写明原因。",
+  "sizeEntry": {
+    "//": "只引 MeiButton + MeiUIRoot 的入口。实测 253 KB = Vue 运行时 129 + tailwind-merge 41 + @internationalized/date 15 + MeiUI 自身与图标",
+    "maxKb": 300
+  },
+  "chatEntry": {
+    "//": "只引 MeiAgentChat（演示模式）的入口，实测 788 KB；chatEntry − sizeEntry 就是聊天模板的增量",
+    "maxKb": 900
+  },
+  "meiCss": {
+    "//": "整份 MeiUI 样式表（不参与摇树），实测 350 KB / gzip 42 KB",
+    "maxKb": 380,
+    "maxGzipKb": 52
+  }
+}

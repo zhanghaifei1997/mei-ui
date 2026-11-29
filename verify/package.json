@@ -1,0 +1,22 @@
+{
+  "name": "@mei/ui-verify",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "库外验证工程：把打包出来的 @mei/ui 当成普通依赖安装的独立 Vite + Vue 应用，同时是接入示例",
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4180 --strictPort"
+  },
+  "dependencies": {
+    "@mei/ui": "file:vendor/mei-ui-0.1.0.tgz",
+    "vue": "3.5.41"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.11",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.0",
+    "vue-tsc": "^3.3.11"
+  }
+}

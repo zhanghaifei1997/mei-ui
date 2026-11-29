@@ -1,0 +1,22 @@
+/* AI workspace：智能体工作区的整屏（原创实现，对标 BoardUI Pro 的同名模板）：侧栏、三栏外壳、AI 聊天、AI 图像生成、多智能体聊天、AI 个人资料。 */
+export { default as MeiAiWorkspace } from './mei-ai-workspace.vue';
+export type { AiWorkspaceProps, AiWorkspaceTab } from './mei-ai-workspace.vue';
+export { default as MeiAiSidebar } from './mei-ai-sidebar.vue';
+export { AI_SIDEBAR_ACTIONS } from './mei-ai-sidebar.vue';
+export type { AiSidebarAction, AiSidebarChat, AiSidebarProps, AiSidebarRepo } from './mei-ai-sidebar.vue';
+export { default as MeiAiChat } from './mei-ai-chat.vue';
+export { AI_CHAT_CHANGES, AI_CHAT_CODE, AI_CHAT_REPOS, AI_CHAT_TURNS } from './mei-ai-chat.vue';
+export type { AiChatChange, AiChatProps, AiChatTurn } from './mei-ai-chat.vue';
+export { default as MeiAiGenerationFrame } from './mei-ai-generation-frame.vue';
+export type { AiGenerationFrameProps } from './mei-ai-generation-frame.vue';
+export { default as MeiAiImageGeneration } from './mei-ai-image-generation.vue';
+export { AI_IMAGE_GENERATIONS, AI_IMAGE_REPOS } from './mei-ai-image-generation.vue';
+export type { AiImageGenerationProps } from './mei-ai-image-generation.vue';
+export { aiPlaceholderArt } from './ai-placeholder-art';
+export type { AiGeneration } from './ai-placeholder-art';
+export { default as MeiMultiAgentChat } from './mei-multi-agent-chat.vue';
+export { MULTI_AGENTS, MULTI_CONVERSATIONS, MULTI_MESSAGES } from './mei-multi-agent-chat.vue';
+export type { MultiAgent, MultiAgentChatProps, MultiConversation, MultiMarketTab, MultiMessage, MultiTheme } from './mei-multi-agent-chat.vue';
+export { default as MeiAiProfile } from './mei-ai-profile.vue';
+export { AI_PROFILE, AI_PROFILE_ACTIVITY, AI_PROFILE_CONTRIBUTIONS, AI_PROFILE_MONTHS, AI_PROFILE_STATS, AI_PROFILE_TREND, aiProfileActivity, aiProfileMonths, aiProfileTrend } from './mei-ai-profile.vue';
+export type { AiProfileContributions, AiProfileIdentity, AiProfileProps, AiProfileStat } from './mei-ai-profile.vue';

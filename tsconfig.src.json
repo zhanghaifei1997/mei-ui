@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist/types",
+    // 库源码里的 `import.meta.env.DEV`（开发期警告的开关，Vite 在构建时替换成字面量）要有类型；
+    // 它只出现在表达式里，不会进 .d.ts，使用方不需要 vite/client
+    "types": ["vite/client"]
+  },
+  // global-components.d.ts 是库内开发用的全局组件类型，里面引用的是 `@/` 源码路径，
+  // 对使用方没有意义（使用方从 '@mei/ui' 具名导入即可），不进类型产物。
+  "include": ["src/**/*.ts", "src/**/*.vue"],
+  "exclude": ["src/types/global-components.d.ts"]
+}
