@@ -73,12 +73,9 @@ const filters = [{ key: 'plan', label: '全部套餐', options: [{ value: 'Growt
 
 ## 安装
 
-包名是 `@mei/ui`，发布在 npm 上。
+包名是 `@mei/ui`。目前以 tgz 的方式接入：在 MeiUI 仓库里执行 `pnpm pack:consumer -- <使用方目录> --write`，它会把 tgz 复制进使用方的 `vendor/` 并改写使用方的依赖声明（`"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`），再在使用方里 `pnpm install`。tgz 提交进使用方的仓库，所以干净克隆 + `pnpm install --frozen-lockfile` 不依赖任何本机路径，流水线的容器里也装得上。
 
-```bash
-pnpm add @mei/ui
-# npm install @mei/ui / yarn add @mei/ui 同理
-```
+发布到 npm 之后，安装会变成一行 `pnpm add @mei/ui`；届时更新这一节。
 
 ```ts
 // main.ts —— 只需要一份样式表
@@ -93,23 +90,22 @@ createApp(App).mount('#app');
 
 类型检查请用 TypeScript 6.x：`vue-tsc@3.3` 还不支持 7.x 的原生编译器。`tsconfig` 里的 `skipLibCheck` 保持 Vue 脚手架默认的 `true`。
 
-离线、内网，或者要把某个构建锁死在仓库里时，仍然可以用 tgz：`pnpm pack:consumer -- <使用方目录> --write` 把 tgz 复制进使用方的 `vendor/` 并改写依赖声明（`"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`），tgz 提交进使用方的仓库。这样干净克隆 + `pnpm install --frozen-lockfile` 不依赖任何本机路径，流水线的容器里也装得上。
+发布到 npm 之后，离线、内网，或者要把某个构建锁死在仓库里时，仍然可以用 tgz（做法见「安装」）。
 
 ### 升级
 
 ```bash
 # 在 MeiUI 仓库里
 #   1. 改 package.json 的 version，在 CHANGELOG.md 里记一笔
-#   2. 发布前完整跑一遍库外验证
-pnpm verify:consumer
-#   3. 提交，然后发布（publishConfig 已指向 npm 官方源、公共包；账号开了两步验证的话按提示输入验证码）
-npm publish
-#   4. 打标签（v<版本>），使用方照常升级依赖
+#   2. 一条命令：构建 → 库外验证 → 打包 → 复制进使用方的 vendor/（清掉旧版本）
+#      它会把 verify/package.json 里的包名同步成新版本，这个文件要随版本一起提交
+pnpm pack:consumer -- <使用方目录> --write
+#   3. 在使用方里 pnpm install，把 package.json 和 lockfile 放在同一个提交里
 ```
 
-国内镜像同步新版本有延迟，刚发布完在镜像源上装不到属于正常现象；等同步完成，或临时从官方源装。
+`--skip-verify` 跳过库外验证（只构建、打包、复制），交付前应当完整跑一次。
 
-用 tgz 接入的使用方不走 npm：改完版本后跑 `pnpm pack:consumer -- <使用方目录> --write`（构建 → 库外验证 → 打包 → 复制进使用方的 vendor/ 并清掉旧版本；它会把 `verify/package.json` 里的包名同步成新版本，这个文件要随版本一起提交），再在使用方里 `pnpm install`，把 `package.json` 和 lockfile 放在同一个提交里。`--skip-verify` 跳过库外验证（只构建、打包、复制），交付前应当完整跑一次。
+发布到 npm 之后（`publishConfig` 已指向 npm 官方源、公共包）：发布前完整跑一遍 `pnpm verify:consumer`，提交后执行 `npm publish`（账号开了两步验证的话按提示完成验证），再打标签（`v<版本>`），使用方照常升级依赖。国内镜像同步新版本有延迟，刚发布完在镜像源上装不到属于正常现象。
 
 ## 接入
 

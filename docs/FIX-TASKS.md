@@ -6,7 +6,7 @@
 | 创建 | 2026-11-29 |
 | 事实来源 | 当日对 MeiUI 源码与 `dist/` 产物、使用方仓库配置的只读核实。关键证据见附录 A，未核实项见附录 B |
 | 关联文档 | `README.md`、`docs/PORTING.md`（移植约定与踩坑的正本） |
-| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已公开在 GitHub（<https://github.com/zhanghaifei1997/mei-ui>，`master` 分支），标签 `v0.1.0`、`v0.1.1`；分发方式已改定为发布到 npm，`v0.1.2` 已备好、等用户本人登录后发布（见第 7 节的补记）。接入方任务（第 3 节）未执行；复核结论与在使用方仓库的隔离副本里做的接入验证见第 7 节 |
+| 状态 | 库内任务（第 2 节）已于 2026-11-29 完成并逐条勾选，证据写在各任务下；未勾的只有 C6（等 Q3）。MeiUI 已公开在 GitHub（<https://github.com/zhanghaifei1997/mei-ui>，`master` 分支），标签 `v0.1.0`、`v0.1.1`；`v0.1.2` 暂不发布到 npm，以 tgz 接入使用方（见第 7 节的补记）。接入方任务（第 3 节）未执行；复核结论与在使用方仓库的隔离副本里做的接入验证见第 7 节 |
 
 路径约定：不带说明的路径都相对 MeiUI 仓库根目录；标“(使用方仓库)”的相对使用方仓库的根目录。
 
@@ -451,7 +451,7 @@
   - 现状：(使用方仓库) `apps/<app>/package.json` 没有任何 `file:`、`link:` 先例；catalog 里 `reka-ui ^2.10.4`、`tailwind-merge ^3.6.0`。仓库 registry 是 npmmirror，没有私有源。流水线在容器里跑，锁文件必须与 `package.json` 同一提交。`turbo.json` 的 `globalDependencies` 含锁文件，接入会让全部缓存失效一次。
     - 注意：对 `package.json` 跑 eslint（包括 `pnpm lint`）即使不带 `--fix`，`eslint-plugin-pnpm` 也会把缺失的 catalog 条目直接写进 `pnpm-workspace.yaml`（2026-11-29 实证）。执行本任务前后用 `git status` 核对工作树。
   - 修法：
-    - 改定（2026-11-29 傍晚，见第 7 节的补记）：MeiUI 发布到 npm 后，依赖改为从 npm 装——`pnpm-workspace.yaml` 的 catalog 加 `@mei/ui`，`apps/<app>/package.json` 写 `"@mei/ui": "catalog:"`，和 antd 一样；不再有 vendor 目录。刚发布的版本在 npmmirror 上有同步延迟，装不到就等同步完成或临时从官方源装。原做法（`"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库）降为备选。
+    - 改定两次（2026-11-29 傍晚，见第 7 节的补记）：先改为从 npm 装，随后用户决定暂不发布到 npm，维持原做法——`apps/<app>/package.json` 写 `"@mei/ui": "file:./vendor/mei-ui-<版本>.tgz"`，tgz 入库（`pnpm pack:consumer -- <使用方>/apps/<app> --write` 会把依赖声明追加在 `dependencies` 末尾，要挪到字母序位置）。实测过干净克隆 + `--frozen-lockfile` 可用。以后发布到 npm 时再改成 catalog。
     - catalog 按 B1 的结论调整 `reka-ui`、`tailwind-merge`。
     - `pnpm install` 更新锁文件，与 `package.json` 同一提交。
     - 不需要改 `apps/<app>/vite.config.ts`（现有配置没有 alias、dedupe、external）。
@@ -517,7 +517,7 @@
 
 | 编号 | 问题 | 现状 | 建议 |
 | --- | --- | --- | --- |
-| Q1 | 分发方式 | — | 已改定（2026-11-29 傍晚）：用户明确"愿意公开"，发布到 npm（`@mei/ui`，公共包，v0.1.2 起）；tgz 入库降为备选（离线、内网、锁死某个构建）。此前的结论是 tgz 入库，见第 7 节的补记 |
+| Q1 | 分发方式 | — | 已改定两次（2026-11-29 傍晚）：先定"发布到 npm"，随后用户改为"暂不发布，先用 tgz 接入使用方并重构助手界面"。现在的做法是 tgz 入库（A2 的脚本）；npm 发布留待以后，见第 7 节的补记 |
 | Q2 | `LICENSE` 版权人 | 已定为个人署名（2026-11-29） | 已关闭 |
 | Q3 | 业务页面是否要求符合运营后台设计规范 | MeiUI 的字号与控件高度和规范不一致；AI 助手模块样式豁免，不受影响 | 首期只在 AI 助手使用；业务页面要用时再做 C6 |
 | Q4 | 聊天模板的定位 | `MeiAgentChat` 绑定 AI SDK | 在 `MeiAgentChat` 上扩展（F1–F4 的做法），省得在助手里重写一遍外壳 |
@@ -594,7 +594,7 @@
 - 验证：`node scripts/verify-consumer.mjs --skip-browser` 通过（体积预算 15/15；库的源码没变，浏览器实测这次没跑）；`npm publish --dry-run` 通过（700 个文件，压缩后 696 KB，"Publishing to https://registry.npmjs.org/ with tag latest and public access"）；tarball 文本扫描没有个人路径、内部地址和密钥样字符串。
 - 顺带实测了 tgz 路径：只含 tgz、`package.json`、锁文件的全新检出跑 `pnpm install --frozen-lockfile` 通过（13.7 秒，锁文件逐字节不变）。
 
-还没做、要用户本人出面：重新登录 npm；建 `mei` 组织（名字不可用就换作用域并改包名）；执行 `npm publish`；标签 `v0.1.2` 等发布成功后再打。
+发布到 npm 这件事被搁置（2026-11-29 傍晚）：npm 要求账号开启两步验证才能发布，浏览器里的身份验证两次都没有在有效期内完成，用户随后决定暂不发布。以后要发时：登录 npm → `npm publish` → 在系统浏览器里及时完成通行密钥验证（应用内浏览器弹不出验证框；npm 只等几分钟）→ 发布成功后打 `v0.1.2` 标签。
 
 **补记（2026-11-29 傍晚）：源码公开到 GitHub**
 
@@ -608,6 +608,10 @@
 验证：逐个提交扫描——密钥样字符串、个人路径、内部名称、上游素材均为 0；不含素材的全新检出 `pnpm install --frozen-lockfile` 与 `pnpm build` 通过（688 个 .d.ts）；推送后远端 `dev/public` 下只有网站图标和字体。
 
 结果：<https://github.com/zhanghaifei1997/mei-ui>，公开，默认分支 `master`，标签 `v0.1.0`、`v0.1.1`。代价：这些示例图片不再随仓库分发，别人克隆后演示站的对应位置是空图（组件功能不受影响），需要时从上游仓库复制到 `dev/public/` 下的同名路径。
+
+**补记（2026-11-29 傍晚）：npm 发布搁置，回到 tgz 接入**
+
+用户登录 npm、建好 `mei` 组织并开启两步验证后，`npm publish` 被要求做浏览器身份验证；两次（用户在终端一次、助手用伪终端代跑一次）都因为验证没有在有效期内完成而失败，npm 上至今没有 `@mei/ui`。用户随后决定：暂不发布到 npm，用 tgz 方式接入使用方，并开始重构助手的界面与交互。README 的「安装」「升级」改回以 tgz 为主；`package.json` 里的发布配置保留，以后要发时直接可用。
 
 使用方仓库 侧的接法随之改变：依赖从 npm 装（走 catalog，和 antd 一样），不再有 vendor 目录；注意 npmmirror 的同步延迟。
 
